@@ -6,6 +6,10 @@
 
 Gestor de teclas, instalación del controlador y addon de WoW para el ratón **Mad Catz M.M.O.7**. No hace falta el antiguo software ni el controlador de Mad Catz, y funciona en Windows 11 con la integridad de memoria activada.
 
+![Ventana principal: todos los botones del ratón sobre el dibujo](docs/main.png)
+
+![Ajustes: perfiles y perfil automático](docs/settings.png)
+
 ## Funciones
 
 - **Usa el controlador WinUSB propio de Windows.** El programa lo instala para el ratón (una petición de administrador) y puede quitarlo de nuevo, con lo que el ratón vuelve a ser un ratón normal.

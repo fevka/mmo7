@@ -6,6 +6,10 @@
 
 Tastenbelegung, Treibereinrichtung und WoW-Addon für die Maus **Mad Catz M.M.O.7**. Die alte Mad-Catz-Software oder ihr Treiber wird nicht gebraucht; es läuft unter Windows 11 auch mit aktivierter Speicherintegrität.
 
+![Hauptfenster: alle Maustasten auf der Zeichnung](docs/main.png)
+
+![Einstellungen: Profile und automatisches Profil](docs/settings.png)
+
 ## Funktionen
 
 - **Nutzt den Windows-eigenen WinUSB-Treiber.** Das Programm installiert ihn für die Maus (eine Administratorabfrage) und kann ihn wieder entfernen; dann ist die Maus wieder eine normale Maus.

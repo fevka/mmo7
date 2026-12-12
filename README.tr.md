@@ -6,6 +6,10 @@
 
 **Mad Catz M.M.O.7** faresi için tuş atama programı, sürücü kurulumu ve WoW eklentisi. Eski Mad Catz yazılımı ya da sürücüsü gerekmez; Windows 11'de Bellek Bütünlüğü açıkken de çalışır.
 
+![Ana pencere: farenin bütün tuşları çizim üzerinde](docs/main.png)
+
+![Ayarlar: profiller ve otomatik profil](docs/settings.png)
+
 ## Özellikler
 
 - **Windows'un kendi WinUSB sürücüsünü kullanır.** Program bunu fareye kendisi kurar (bir kez yönetici izni) ve geri kaldırabilir; fare yeniden normal fare olur.

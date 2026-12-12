@@ -6,6 +6,10 @@
 
 Key manager, driver setup and WoW addon for the **Mad Catz M.M.O.7** mouse. No old Mad Catz software or driver is needed, and it works on Windows 11 with Memory Integrity turned on.
 
+![Main window: every button of the mouse on the drawing](docs/main.png)
+
+![Settings: profiles and auto profile](docs/settings.png)
+
 ## Features
 
 - **Uses Windows' own WinUSB driver.** The program installs it for the mouse (one admin prompt) and can remove it again, so the mouse goes back to being a normal mouse.
