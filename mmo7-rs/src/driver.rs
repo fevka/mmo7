@@ -117,6 +117,8 @@ fn sync_dpi_from_mouse(dev: &mut usb::Mmo7, shared: Option<&crate::shared::Share
 
 /// Profil tusu: kisayol atanmamissa her basista siradaki profile gecilir.
 pub const PROFILE_BUTTON: u32 = 19;
+/// Hassas nisan tusu: kisayol atanmamissa basili tutuldukca imlec yavaslar (eski yazilimdaki sniper)
+pub const PRECISION_BUTTON: u32 = 13;
 
 /// Siradaki profil (listenin sonundan basa doner).
 fn next_name<'a>(names: &'a [String], current: &str) -> Option<&'a String> {
@@ -267,6 +269,7 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
     });
     let (mut mode_bits, mut modes) = compile(&cfg)?;
     let mut speed = Scaler::new(cfg.sensitivity);
+    let (mut base, mut precision, mut aim) = (cfg.sensitivity, cfg.precision, false);
     if crate::sys::pause_requested() {
         return Err(PAUSED.into());
     }
@@ -306,7 +309,8 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
                         }
                         loaded_profile = c.profile.clone();
                         (mode_bits, modes) = (b, m);
-                        speed = Scaler::new(s);
+                        (base, precision) = (s, c.precision);
+                        speed = Scaler::new(if aim { s * precision } else { s });
                         if (c.profile.clone(), c.dpi) != dpi_target {
                             dpi_target = (c.profile.clone(), c.dpi);
                             dpi_tries = 0;
@@ -405,6 +409,12 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
                             log(&format!("DPI kademesi (sayim) {}/{}", l + 1, crate::shared::DPI_LEVELS));
                         }
                     }
+                    continue;
+                }
+                // birakis, basildigi andaki davranisa gore: arada kisayollu moda gecilse de imlec yavas kalmasin
+                if n == PRECISION_BUTTON && (if down { !keys.contains_key(&n) } else { aim }) {
+                    aim = down;
+                    speed.k = if aim { base * precision } else { base };
                     continue;
                 }
                 if n == PROFILE_BUTTON && !keys.contains_key(&n) && !held.contains_key(&n) {

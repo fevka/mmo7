@@ -34,6 +34,15 @@ pub struct Config {
     /// Bu profile gecilince farenin DPI kademesi (0 tabanli); None: kademeye dokunulmaz
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dpi: Option<u32>,
+    /// Hassas nisan (13) basili tutulurken imlec hizinin carpani; tusa kisayol atanmissa kullanilmaz
+    #[serde(default = "precision_default")]
+    pub precision: f32,
+}
+
+pub const PRECISION_STEPS: [f32; 19] = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
+
+fn precision_default() -> f32 {
+    0.4
 }
 
 /// Tekerlek yukari/asagi icin sanal tus numaralari (fare 22 tus bildirir; bunlar ayarda tus gibi atanir)
@@ -57,6 +66,7 @@ impl Default for Config {
             sensitivity: 1.0,
             profile: String::new(),
             dpi: None,
+            precision: precision_default(),
         }
     }
 }
@@ -113,6 +123,9 @@ impl Config {
         if !(SENS_MIN..=SENS_MAX).contains(&self.sensitivity) {
             return Err(format!("hiz {} ile {} arasinda olmali", SENS_MIN, SENS_MAX));
         }
+        if !(0.05..=1.0).contains(&self.precision) {
+            return Err("hassas nisan hizi 0.05 ile 1.00 arasinda olmali".into());
+        }
         if self.dpi.is_some_and(|l| l >= crate::shared::DPI_LEVELS) {
             return Err(format!("DPI kademesi 1 ile {} arasinda olmali", crate::shared::DPI_LEVELS));
         }
@@ -161,6 +174,14 @@ pub fn config_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_config_gets_default_precision() {
+        let c: Config = serde_json::from_str(r#"{"modes":[{"name":"Mode 1","keys":{}}]}"#).unwrap();
+        assert_eq!(c.precision, 0.4);
+        assert!(c.validate().is_ok());
+        assert!(Config { precision: 2.0, ..Config::default() }.validate().is_err());
+    }
 
     #[test]
     fn parallel_saves_do_not_collide() {

@@ -113,9 +113,7 @@ pub fn convert(text: &str) -> Result<Config, String> {
     let cfg = Config {
         mode_bits: modes.iter().map(|(b, _)| *b).collect(),
         modes: modes.into_iter().map(|(_, m)| m).collect(),
-        sensitivity: 1.0,
-        profile: String::new(),
-        dpi: None,
+        ..Config::default()
     };
     cfg.validate()?;
     Ok(cfg)

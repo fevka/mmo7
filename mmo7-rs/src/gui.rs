@@ -755,6 +755,15 @@ impl App {
     }
 
     /// Profil DPI kademesi: profil dosyasina (ve etkinse calisma kopyasina) hemen yazilir; surucu uygular.
+    fn apply_precision(&mut self, v: f32) {
+        self.cfg.precision = v;
+        let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
+        disk.precision = v;
+        if let Err(e) = self.profiles.save(&self.profile, &disk) {
+            self.status = format!("{}: {e}", self.t().save_failed);
+        }
+    }
+
     fn apply_dpi(&mut self, d: Option<u32>) {
         self.cfg.dpi = d;
         let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
@@ -923,7 +932,7 @@ impl App {
 
     fn empty_text(&self, btn: u32) -> &'static str {
         let t = self.t();
-        match btn { 3 => t.normal_middle, 4 => t.normal_back, 5 => t.normal_forward, 23 | 24 => t.normal_scroll, 19 => side_text(t, self.auto.side_button), _ => t.empty }
+        match btn { 3 => t.normal_middle, 4 => t.normal_back, 5 => t.normal_forward, 23 | 24 => t.normal_scroll, 13 => t.normal_precision, 19 => side_text(t, self.auto.side_button), _ => t.empty }
     }
 
     // ---------- pencere: ust cubuk (surukle, dil, pencere tuslari) ----------
@@ -1468,6 +1477,7 @@ impl App {
         let mut speed = self.cfg.sensitivity;
         let mut commit = false;
         let mut dpi_pick: Option<Option<u32>> = None;
+        let mut precision_pick: Option<f32> = None;
         section(ui, t.sec_mouse, |ui| {
             if !self.dpi_synced && self.dpi.is_some() {
                 ui.label(egui::RichText::new(t.dpi_unsynced).size(13.0).color(WARN));
@@ -1512,9 +1522,24 @@ impl App {
             });
             ui.add_space(4.0);
             ui.add(egui::Label::new(egui::RichText::new(t.speed_hint).size(12.0).color(MUTED)).wrap());
+            divider(ui);
+            row(ui, t.precision, Some(t.precision_hint), 170.0, |ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                let text = |v: f32| format!("{:.0}%", v * 100.0);
+                egui::ComboBox::from_id_salt("precision").width(160.0).selected_text(text(self.cfg.precision)).show_ui(ui, |ui| {
+                    for v in config::PRECISION_STEPS {
+                        if ui.selectable_label(self.cfg.precision == v, text(v)).clicked() && self.cfg.precision != v {
+                            precision_pick = Some(v);
+                        }
+                    }
+                });
+            });
         });
         if let Some(d) = dpi_pick {
             self.apply_dpi(d);
+        }
+        if let Some(v) = precision_pick {
+            self.apply_precision(v);
         }
         if commit {
             // oynatma 150 ms durunca diske yazilir (update() -> flush_speed); her karede yazilmaz
