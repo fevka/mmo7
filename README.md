@@ -49,3 +49,5 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 ## Addon
 
 Copy the `addon/Cyborg-MMO7-Reborn` folder into `World of Warcraft\_forever_\Interface\AddOns\`.
+
+The addon is based on Cyborg MMO7 (originally by Mad Catz Inc., later maintained by Malaofu) and is licensed under the GNU GPL v2 or later.

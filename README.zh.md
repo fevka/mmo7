@@ -49,3 +49,5 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 ## 插件
 
 将 `addon/Cyborg-MMO7-Reborn` 文件夹复制到 `World of Warcraft\_forever_\Interface\AddOns\`。
+
+该插件基于 Cyborg MMO7（最初由 Mad Catz Inc. 开发，后由 Malaofu 维护），采用 GNU GPL v2 或更高版本许可。

@@ -49,3 +49,5 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 ## Eklenti
 
 `addon/Cyborg-MMO7-Reborn` klasörünü `World of Warcraft\_forever_\Interface\AddOns\` içine kopyala.
+
+Eklenti, Cyborg MMO7 eklentisine dayanır (ilk sürüm Mad Catz Inc., sonra Malaofu) ve GNU GPL v2 ya da sonrası ile lisanslıdır.
