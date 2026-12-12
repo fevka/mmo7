@@ -156,7 +156,7 @@ fn same_path(a: &Path, b: &Path) -> bool {
 
 /// Kurulum (arka plan isparcaciginda). Donus: bitis ekraninda gosterilecek notlar.
 /// `step(oran, yazi)`: ilerleme cubugu icin, adimin basinda cagrilir.
-fn install(dir: &Path, desktop: bool, autostart: bool, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String> {
+fn install(dir: &Path, desktop: bool, autostart: bool, driver: bool, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String> {
     step(0.05, "Klasör hazırlanıyor");
     std::fs::create_dir_all(dir).map_err(|e| format!("klasör oluşturulamadı: {e}"))?;
     let exe = dir.join("mmo7.exe");
@@ -200,8 +200,15 @@ fn install(dir: &Path, desktop: bool, autostart: bool, step: &dyn Fn(f32, &str))
         quiet(system32("schtasks.exe"), &["/Delete", "/TN", TASK_NAME, "/F"]); // gorev yoksa hata verir, onemsiz
     }
 
-    step(0.92, "MMO 7 başlatılıyor");
-    if Command::new(&exe).current_dir(dir).spawn().is_ok() {
+    if driver {
+        step(0.86, "Fare sürücüsü (WinUSB) kuruluyor");
+        if !run_app(&exe, &["--kur"]) {
+            notes.push("Fare sürücüsü kurulamadı (fare takılı mı?). Programın ayarlarından kurabilirsin.".to_string());
+        }
+    }
+
+    step(0.94, "MMO 7 başlatılıyor");
+    if Command::new(&exe).arg("--tepsi").current_dir(dir).spawn().is_ok() {
         notes.insert(0, "MMO 7 başlatıldı, fare tuşların hazır.".to_string());
     } else {
         notes.insert(0, "MMO 7 başlatılamadı; Başlat menüsünden aç.".to_string());
@@ -214,7 +221,17 @@ fn uninstall(dir: &Path, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String
     let exe = dir.join("mmo7.exe");
     step(0.1, "Çalışan MMO 7 kapatılıyor");
     stop_app();
-    step(0.4, "Açılış görevi siliniyor");
+    let notes = vec!["Ayarların (tuş atamaları) silinmedi.".to_string()];
+    // program olmadan WinUSB'deki fare hareket etmez: once Windows'un normal fare surucusune dondur
+    step(0.25, "Fare normal sürücüsüne döndürülüyor");
+    if exe.exists() && !run_app(&exe, &["--kaldir-surucu"]) {
+        // fare WinUSB'de kaldi: program silinirse imlec hic hareket etmez. Kaldirmayi durdur, programi geri baslat.
+        let _ = Command::new(&exe).arg("--tepsi").current_dir(dir).spawn();
+        return Err("Fare WinUSB'den çıkarılamadı. Fare çalışmaya devam etsin diye MMO 7 kaldırılmadı. \
+                    Fareyi çıkarıp yeniden tak ve kaldırmayı tekrar dene."
+            .to_string());
+    }
+    step(0.45, "Açılış görevi siliniyor");
     quiet(system32("schtasks.exe"), &["/Delete", "/TN", TASK_NAME, "/F"]);
     step(0.6, "Kısayollar siliniyor");
     powershell(&shortcut_script("remove", &exe, true));
@@ -222,7 +239,7 @@ fn uninstall(dir: &Path, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String
     let _ = std::fs::remove_file(&exe);
     let _ = std::fs::remove_file(dir.join("mmo7.exe.new"));
     unsafe { RegDeleteKeyW(HKEY_LOCAL_MACHINE, wide(UNINSTALL_KEY).as_ptr()) };
-    Ok(vec!["Ayarların (tuş atamaları) silinmedi.".to_string()])
+    Ok(notes)
 }
 
 /// kaldir.exe calisirken silinemez: bu surec kapandiktan sonra klasoru cmd siler (son adim).
@@ -258,6 +275,7 @@ struct Setup {
     dir: PathBuf,
     desktop: bool,
     autostart: bool,
+    driver: bool,
     page: Page,
     logo: Option<egui::TextureHandle>,
     removed: Arc<AtomicBool>, // kaldirma bitti: pencere kapaninca klasor silinsin
@@ -377,19 +395,19 @@ impl Setup {
             let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
             ctx.load_texture("logo", ci, egui::TextureOptions::LINEAR)
         });
-        Setup { removing, dir, desktop: true, autostart: true, page: Page::Ask, logo, removed, shown: 0.0 }
+        Setup { removing, dir, desktop: true, autostart: true, driver: true, page: Page::Ask, logo, removed, shown: 0.0 }
     }
 
     fn start(&mut self) {
         let job: Job = Arc::default();
-        let (out, dir, removing, desktop, autostart) = (job.clone(), self.dir.clone(), self.removing, self.desktop, self.autostart);
+        let (out, dir, removing, desktop, autostart, driver) = (job.clone(), self.dir.clone(), self.removing, self.desktop, self.autostart, self.driver);
         std::thread::spawn(move || {
             let step = |f: f32, t: &str| {
                 let mut p = out.lock().unwrap();
                 p.frac = f;
                 p.step = t.to_string();
             };
-            let r = if removing { uninstall(&dir, &step) } else { install(&dir, desktop, autostart, &step) };
+            let r = if removing { uninstall(&dir, &step) } else { install(&dir, desktop, autostart, driver, &step) };
             let mut p = out.lock().unwrap();
             p.frac = 1.0;
             p.step = "Tamamlandı".into();
@@ -472,6 +490,8 @@ impl Setup {
             option_row(ui, "Masaüstüne kısayol ekle", "Masaüstüne MMO 7 kısayolu konur.", &mut self.desktop);
             ui.add_space(10.0);
             option_row(ui, "Windows açılışında başlat", "Önerilir: yönetici olarak başlar, yönetici izniyle açılan pencerelerde de çalışır.", &mut self.autostart);
+            ui.add_space(10.0);
+            option_row(ui, "Fare sürücüsünü kur (WinUSB)", "Fare takılıysa ekstra tuşlar için gereken sürücü şimdi kurulur.", &mut self.driver);
         }
         let mut go = false;
         let mut cancel = false;
@@ -592,7 +612,7 @@ fn main() {
         let i = i.to_rgba8();
         egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() }
     });
-    let mut viewport = egui::ViewportBuilder::default().with_title(TITLE).with_decorations(false).with_resizable(false).with_inner_size([600.0, 470.0]);
+    let mut viewport = egui::ViewportBuilder::default().with_title(TITLE).with_decorations(false).with_resizable(false).with_inner_size([600.0, 560.0]);
     if let Some(icon) = icon {
         viewport = viewport.with_icon(icon);
     }

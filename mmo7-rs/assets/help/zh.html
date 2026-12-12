@@ -1,0 +1,162 @@
+<!-- ======================= 简体中文 ======================= -->
+<div data-l="zh">
+  <h1>MMO 7 按键管理器</h1>
+  <p class="lead">无需旧版 Mad Catz 软件，即可在 Windows 11 上使用 Mad Catz M.M.O.7 的全部按键。</p>
+  <nav>
+    <a href="#zh-what">1. 基本概念</a><a href="#zh-setup">2. 安装</a><a href="#zh-use">3. 使用</a>
+    <a href="#zh-profiles">4. 配置文件</a><a href="#zh-trouble">5. 故障排除</a><a href="#zh-undo">6. 卸载</a>
+    <a href="#zh-files">7. 文件</a>
+  </nav>
+
+  <h2 id="zh-what">1. 基本概念</h2>
+  <p>先了解各个组成部分，就能明白每个安装步骤的作用和原因。</p>
+  <dl>
+    <dt>问题所在</dt>
+    <dd>鼠标告诉 Windows“我有 22 个按键”。但 Windows 自带的鼠标驱动只传递前 5 个（左键、右键、中键、后退、前进），拇指面板上的按键根本到达不了任何程序。</dd>
+    <dt>旧版 Mad Catz 驱动</dt>
+    <dd>发布于 2017 年。Windows 11 的<b>内存完整性</b>安全功能会将其标记为不兼容并加以阻止。要运行它就必须关闭这项保护；本程序避免了这一点。</dd>
+    <dt>WinUSB</dt>
+    <dd>Windows 自带、由 Microsoft 签名的通用 USB 驱动。它本身不使用鼠标，而是将鼠标直接交给本程序，因此本程序能识别全部 22 个按键。</dd>
+    <dt>mmo7.exe</dt>
+    <dd>一个文件，两种用途：<br>• <b>驱动</b>：在后台运行，时钟旁会显示一个鼠标标志图标。它读取鼠标，将移动和点击传递给 Windows，并把额外按键转换为键盘快捷键。<br>• <b>设置窗口</b>：按键分配、配置文件、实时测试。双击 <code>mmo7.exe</code> 或其快捷方式即可打开；如果驱动未运行，也会同时启动驱动。</dd>
+    <dt>模式</dt>
+    <dd>鼠标的模式键可在 3 种模式之间循环切换。同一个按键在每种模式下可以发送不同的快捷键。“切换模式时发送”会在模式改变的瞬间向游戏发送一个快捷键（例如用于切换动作栏）。</dd>
+    <dt>配置文件</dt>
+    <dd>一个配置文件包含全部 3 种模式的所有按键分配。你可以保存任意数量的配置文件（例如每个游戏一个）。程序附带 17 个游戏和程序的预设配置文件；如有需要，游戏切换到前台时配置文件会自动切换。</dd>
+  </dl>
+  <div class="warn"><b>重要：</b>安装完成后，鼠标完全通过本程序工作。程序关闭时鼠标无法移动。安装期间请准备好第二个鼠标或键盘，并保持<b>随 Windows 启动</b>处于开启状态。</div>
+
+  <h2 id="zh-setup">2. 安装</h2>
+  <p>安装只需进行一次，Windows 会记住设置。如果安装了旧版 Mad Catz 软件，请先将其卸载（<i>设置 → 应用</i>）。</p>
+
+  <div class="card auto">
+    <h3><span class="badge">推荐</span>A) 安装程序</h3>
+    <ol>
+      <li>连接 MMO 7，然后运行 <code>MMO7-Kurulum.exe</code>。Windows 会请求管理员权限，请点击<b>是</b>。</li>
+      <li>勾选以下选项：<b>添加桌面快捷方式</b>、<b>随 Windows 启动</b>、<b>安装鼠标驱动（WinUSB）</b>。这三项默认均已勾选。</li>
+      <li>点击<b>安装</b>。程序将安装到 <code>C:\Program Files\MMO7</code>，同时添加“开始”菜单快捷方式并启动程序。</li>
+      <li>几秒钟内鼠标即可恢复移动。完成。</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">如果安装时未连接鼠标，则不会安装驱动；之后请使用方法 B。程序及其卸载程序在<i>设置 → 应用</i>中显示为“MMO 7”。安装程序的界面仅提供土耳其语。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">程序内</span>B) 自动安装驱动</h3>
+    <ol>
+      <li>连接 MMO 7，然后打开设置窗口。</li>
+      <li>顶部会出现一条黄色提示，显示<i>“未安装 WinUSB 驱动”</i>。点击<b>自动安装</b>。</li>
+      <li>Windows 会请求管理员权限，请点击<b>是</b>。几秒钟后黄色提示消失，鼠标恢复移动。</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">它做了什么？它为 MMO 7 安装 Windows 自带的 WinUSB 驱动（<code>winusb.inf</code>），并注册本程序用于查找鼠标的标识。它不下载任何内容，也不添加任何证书。<b>设置 → 驱动 → 重新安装 WinUSB</b> 的作用相同。</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">手动</span>C) 使用 Zadig 安装</h3>
+    <p>仅在方法 A 和 B 均失败时才需要。Zadig 是一款免费工具，可将设备驱动替换为 WinUSB。</p>
+    <ol>
+      <li>从官方网站下载 Zadig：<code>zadig.akeo.ie</code>（无需安装）。运行它并允许管理员权限。</li>
+      <li>在菜单中勾选 <b>Options → List All Devices</b>。</li>
+      <li>在下拉列表中选择 MMO 7（可能显示为“Mad Catz M.M.O.7”或“USB Input Device”）。<br>
+          <b>务必检查：</b>下方的 <b>USB ID</b> 框必须显示 <code>0738</code> 和 <code>1713</code>。如果是其他数字，说明你选错了设备（例如你的键盘）。</li>
+      <li>绿色箭头右侧的框必须显示 <b>WinUSB</b>。</li>
+      <li>点击 <b>Replace Driver</b> 并等待（1–2 分钟）。此时鼠标会停止工作，这是正常现象。</li>
+      <li>打开本程序，鼠标即可恢复移动。</li>
+    </ol>
+  </div>
+
+  <h3>随 Windows 启动</h3>
+  <p>安装程序会自动开启此项。如果你关闭了它：<b>设置 → 常规 → 随 Windows 启动</b>（或右键单击托盘图标 → <b>随 Windows 启动</b>）。之后程序会在登录时以管理员身份启动，因此鼠标按键在以管理员身份打开的窗口中也能使用。切换此项时，Windows 会请求一次管理员权限。</p>
+
+  <h2 id="zh-use">3. 使用</h2>
+  <table>
+    <tr><th>操作</th><th>方法</th></tr>
+    <tr><td>打开设置窗口</td><td>双击桌面或“开始”菜单中的 <b>MMO 7</b> 快捷方式，或双击托盘中的鼠标标志图标 / 右键单击 → <b>设置</b>。如果窗口已打开，它会切换到前台</td></tr>
+    <tr><td>分配快捷键</td><td><b>左键单击</b>按键卡片，然后在键盘上按下组合键（例如 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Num1</kbd>）</td></tr>
+    <tr><td>选择游戏动作</td><td>在预设的游戏配置文件中，分配窗口会显示<b>游戏动作</b>列表（例如<i>地图 TAB</i>）。选择一项即可同时分配按键和名称</td></tr>
+    <tr><td>为按键命名</td><td>在分配窗口中点击<b>命名…</b>。名称会以大字显示在卡片上，按键本身以小字显示在旁边。更改按键会删除名称</td></tr>
+    <tr><td>滚轮向上 / 向下</td><td>示意图中滚轮有两张卡片。分配快捷键后，每滚动一格按一次；未分配时滚轮正常滚动</td></tr>
+    <tr><td>F13–F24 等特殊按键</td><td>在分配窗口的<b>特殊按键</b>列表中选择。键盘上没有这些键，因此无法通过按键来分配</td></tr>
+    <tr><td>右侧键 (19)</td><td>未分配时，每按一次切换到下一个配置文件（按右键菜单中的顺序）。分配快捷键后则发送该快捷键</td></tr>
+    <tr><td>清除分配</td><td><b>右键单击</b>卡片</td></tr>
+    <tr><td>正在编辑哪个模式</td><td>顶部的<b>MODE 1 / 2 / 3</b>选项卡。青色小圆点标示鼠标当前所在的模式；按下鼠标上的模式键也会切换选项卡</td></tr>
+    <tr><td>实时测试</td><td>按下鼠标按键：对应的卡片和图中的圆点会亮起</td></tr>
+    <tr><td>圆点位置不对</td><td><b>编辑位置</b> → 拖动圆点 → <b>保存位置</b></td></tr>
+    <tr><td>应用更改</td><td><b>保存</b>。驱动会立即使用新设置，无需重启</td></tr>
+    <tr><td>设置</td><td>右上角的<b>齿轮</b>图标。其中包括：语言、随 Windows 启动、指针速度、DPI 档位、配置文件、自动配置文件、驱动、关于</td></tr>
+    <tr><td>指针速度</td><td><b>设置 → 鼠标</b>。叠加于鼠标自身的 DPI 键之上；正常速度为 1.00×</td></tr>
+    <tr><td>语言</td><td><b>设置 → 常规 → 语言</b>：Türkçe、English、Deutsch、Español、简体中文、日本語</td></tr>
+    <tr><td>最小化到托盘</td><td>右上角的 <b>—</b> 按钮。窗口关闭后，驱动继续在托盘中运行</td></tr>
+  </table>
+  <p>左键和右键有意设计为不可重新分配，以免意外丢失。</p>
+
+  <h2 id="zh-profiles">4. 配置文件</h2>
+  <h3>切换和管理配置文件</h3>
+  <table>
+    <tr><th>操作</th><th>方法</th></tr>
+    <tr><td>切换配置文件</td><td>右键单击托盘图标 → <b>配置文件</b> → 点击一个配置文件（当前使用的配置文件带有勾号）。也可使用<b>设置 → 配置文件</b>中的列表。当前配置文件的名称会显示在主界面上</td></tr>
+    <tr><td>新建配置文件</td><td><b>设置 → 配置文件 → 新建</b>（空白）或<b>另存为</b>（复制当前设置）</td></tr>
+    <tr><td>删除配置文件</td><td><b>设置 → 配置文件 → 删除</b>。删除前会先确认；最后一个配置文件无法删除</td></tr>
+    <tr><td>用快捷键切换配置文件</td><td><b>设置 → 配置文件 → 快捷键 → 设置</b>，然后按下组合键（例如 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>），或在<b>特殊按键</b>列表中选择 F13。无论前台是哪个程序，按下即切换到该配置文件。请选择鼠标按键未使用的组合</td></tr>
+    <tr><td>按配置文件设置 DPI</td><td><b>设置 → 鼠标 → 配置文件 DPI 档位</b>。切换到该配置文件时，鼠标切换到此档位。选择<b>不更改</b>则不改动鼠标的档位</td></tr>
+    <tr><td>旧版 Mad Catz 配置文件</td><td><b>设置 → 配置文件 → 打开配置文件（.pr0）</b>或托盘中的<b>加载配置文件…</b>：读取所有分配和模式，并作为新配置文件添加</td></tr>
+    <tr><td>配置文件夹</td><td>放入该文件夹的 <code>.json</code> 和 <code>.pr0</code> 文件会自动出现在配置文件列表中。可通过<b>设置 → 配置文件 → 配置文件夹</b>或托盘中的<b>配置文件 → 配置文件夹…</b>打开</td></tr>
+    <tr><td>备份 / 分享</td><td><b>设置 → 配置文件 → 导出 / 导入</b>（.json）</td></tr>
+  </table>
+
+  <h3>自动配置文件</h3>
+  <ol>
+    <li><b>设置 → 自动配置文件</b> → 开启<b>按程序切换配置文件</b>。</li>
+    <li>使用<b>添加程序…</b>选择游戏或程序的 <code>.exe</code> 文件，并在旁边选择一个配置文件。</li>
+    <li>也可以选择一个<b>模式</b>：该程序切换到前台时生效。按下鼠标上的模式键会取消所选模式。选择“跟随鼠标模式”时只切换配置文件。</li>
+    <li><b>其他程序</b>：未列出的程序切换到前台时要切回的配置文件。</li>
+  </ol>
+  <p>设置窗口位于前台时配置文件不会切换，因此你可以安心编辑游戏的配置文件。托盘菜单中的<b>自动配置文件</b>勾选项可一键开启或关闭整个功能。</p>
+
+  <h3>预设配置文件</h3>
+  <p>配置文件夹中附带以下预设配置文件：World of Warcraft、Final Fantasy XIV、Guild Wars 2、Elder Scrolls Online、Throne and Liberty、New World、Black Desert、Albion Online、RuneScape、Old School RuneScape、Diablo IV、Path of Exile 2、Lost Ark、网页浏览器（Chrome、Edge、Firefox、Brave、Opera）、Photoshop、Visual Studio Code、Blender 和 Office。</p>
+  <ul>
+    <li>在<b>设置 → 自动配置文件 → 预设配置文件…</b>中勾选游戏：该游戏切换到前台时会自动选用其配置文件。</li>
+    <li>按键遵循各游戏的默认键位。如果你在游戏中更改过键位，也请相应编辑配置文件。</li>
+    <li><b>World of Warcraft</b> 配置文件需配合 <i>Cyborg-MMO7-Reborn</i> 插件使用：鼠标按键会发送该插件所需的 <kbd>Ctrl</kbd>+<kbd>Alt</kbd> 快捷键，你可以在游戏中通过该插件分配法术。</li>
+    <li>删除的预设配置文件不会再恢复；你自己的配置文件永远不会被改动。</li>
+  </ul>
+
+  <h2 id="zh-trouble">5. 故障排除</h2>
+  <h3>鼠标无法移动</h3>
+  <p>程序是否在运行？请在时钟旁查找鼠标标志的托盘图标（它可能在隐藏图标的箭头下）。如果没有，请打开桌面或“开始”菜单中的 <b>MMO 7</b> 快捷方式。</p>
+  <h3>按键在游戏中没有反应</h3>
+  <ol>
+    <li>打开设置窗口并按下该按键。<b>如果卡片亮起</b>，说明鼠标和按键正常；问题出在快捷键或游戏上。</li>
+    <li>是否使用了正确的配置文件？请检查主界面上的配置文件名称。开启自动配置文件时，游戏切换到前台后配置文件才会切换。</li>
+    <li>如果快捷键使用了 <code>Num</code> 键，<b>必须开启 NumLock</b>；关闭时，小键盘按键会变成其他按键。</li>
+    <li>在游戏的按键绑定界面中，点击一个动作，然后按下鼠标按键，即可看到游戏收到的是哪个快捷键。</li>
+    <li><b>如果没有任何卡片亮起</b>，说明按键信号根本没有从鼠标传来（可能是微动开关本身故障）。</li>
+  </ol>
+  <h3>按键在以管理员身份打开的窗口中没有反应</h3>
+  <p>Windows 不允许以普通权限运行的程序向管理员窗口发送按键。请保持<b>随 Windows 启动</b>处于开启状态：这样程序会以管理员身份启动，在这些窗口中也能正常工作。</p>
+  <h3>“未找到 MMO 7”</h3>
+  <p>拔下鼠标后重新插入。如果是首次使用，请按照第 2 节中的步骤操作。</p>
+  <h3>详细日志</h3>
+  <p>程序会将其运行情况写入 <code>%APPDATA%\MMO7\mmo7_log.txt</code>。报告问题时请附上此文件。</p>
+
+  <h2 id="zh-undo">6. 卸载</h2>
+  <ol>
+    <li>打开 Windows 的<i>设置 → 应用</i> → <b>MMO 7</b> → <b>卸载</b>（或运行 <code>C:\Program Files\MMO7\kaldir.exe</code>）。</li>
+    <li>卸载程序会关闭本程序，将鼠标从 WinUSB 切换回 Windows 的标准鼠标驱动，然后删除本程序。鼠标仍可继续使用（但又只有 5 个按键）。</li>
+    <li>你的按键设置和配置文件不会被删除（<code>%APPDATA%\MMO7</code>）；重新安装后会恢复。</li>
+  </ol>
+  <p>如果无法将鼠标从 WinUSB 切换回来，卸载会中止并保留本程序，以确保鼠标仍能使用。请拔下鼠标后重新插入，然后再试一次。如果只想撤销驱动而不删除程序：<b>设置 → 驱动 → 移除 WinUSB</b>。</p>
+
+  <h2 id="zh-files">7. 文件</h2>
+  <table>
+    <tr><th>文件</th><th>内容</th></tr>
+    <tr><td><code>C:\Program Files\MMO7\</code></td><td>程序（<code>mmo7.exe</code>）和卸载程序（<code>kaldir.exe</code>）</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>配置文件（<code>.json</code>、<code>.pr0</code>）</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>当前配置文件的工作副本（驱动读取此文件）</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>自动配置文件规则</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>图中圆点的位置</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>语言选择</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>日志（用于故障排除）</td></tr>
+  </table>
+</div>
+

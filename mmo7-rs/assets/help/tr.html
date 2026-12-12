@@ -1,0 +1,162 @@
+<!-- ======================= TÜRKÇE ======================= -->
+<div data-l="tr">
+  <h1>MMO 7 Tuş Yöneticisi</h1>
+  <p class="lead">Mad Catz M.M.O.7 farenin bütün tuşlarını, eski Mad Catz yazılımı olmadan, Windows 11'de kullanmanı sağlar.</p>
+  <nav>
+    <a href="#tr-what">1. Ne nedir?</a><a href="#tr-setup">2. Kurulum</a><a href="#tr-use">3. Kullanım</a>
+    <a href="#tr-profiles">4. Profiller</a><a href="#tr-trouble">5. Sorun giderme</a><a href="#tr-undo">6. Kaldırma</a>
+    <a href="#tr-files">7. Dosyalar</a>
+  </nav>
+
+  <h2 id="tr-what">1. Ne nedir?</h2>
+  <p>Kuruluma geçmeden önce parçaları tanımak, neyi neden yaptığını anlamanı kolaylaştırır.</p>
+  <dl>
+    <dt>Sorun</dt>
+    <dd>Fare Windows'a "22 tuşum var" der. Windows'un kendi fare sürücüsü bunların sadece ilk 5'ini (sol, sağ, orta, ileri, geri) iletir; başparmak panelindeki tuşlar hiçbir programa ulaşmaz.</dd>
+    <dt>Eski Mad Catz sürücüsü</dt>
+    <dd>2017'den kalma. Windows 11'deki <b>Bellek Bütünlüğü</b> (Memory Integrity) güvenlik özelliği bu sürücüyü "uyumsuz" bulup engeller. Çalıştırmak için bu korumayı kapatmak gerekir; bu program buna gerek bırakmaz.</dd>
+    <dt>WinUSB</dt>
+    <dd>Windows'un kendi, Microsoft imzalı genel USB sürücüsü. Fareyi kendisi kullanmaz; doğrudan bu programa teslim eder. Böylece program 22 tuşun hepsini görür.</dd>
+    <dt>mmo7.exe</dt>
+    <dd>Tek dosya, iki görev:<br>• <b>Sürücü</b>: arka planda çalışır, saatin yanında fare logolu bir simgesi vardır. Fareyi okur, hareketi ve tıkları Windows'a verir, ekstra tuşları klavye kısayollarına çevirir.<br>• <b>Ayar penceresi</b>: tuş atama, profiller, canlı test. <code>mmo7.exe</code>'ye ya da kısayoluna çift tıklayınca açılır; sürücü çalışmıyorsa onu da başlatır.</dd>
+    <dt>Modlar</dt>
+    <dd>Farenin mod tuşu 3 mod arasında döner. Her modda aynı tuş farklı bir kısayol gönderebilir. "Mod seçilince gönder" ise mod değiştiği anda oyuna bir kısayol yollar (örneğin aksiyon çubuğunu değiştirmek için).</dd>
+    <dt>Profiller</dt>
+    <dd>Bir profil, 3 modun bütün tuş atamalarıdır. İstediğin kadar profil tutabilirsin (örneğin her oyuna bir tane). 17 oyun ve program için hazır profil gelir; istersen oyun öne gelince profil kendiliğinden değişir.</dd>
+  </dl>
+  <div class="warn"><b>Önemli:</b> Kurulumdan sonra fare tamamen bu programla çalışır. Program kapalıyken fare hareket etmez. Bu yüzden kurulum sırasında yanında ikinci bir fare ya da klavye olsun ve <b>Windows açılışında başlat</b> açık kalsın.</div>
+
+  <h2 id="tr-setup">2. Kurulum</h2>
+  <p>Kurulum bir kez yapılır; Windows bunu hatırlar. Eski Mad Catz yazılımı yüklüyse önce onu kaldır (<i>Ayarlar → Uygulamalar</i>).</p>
+
+  <div class="card auto">
+    <h3><span class="badge">ÖNERİLEN</span>A) Kurulum programı</h3>
+    <ol>
+      <li>MMO 7'yi tak ve <code>MMO7-Kurulum.exe</code>'yi çalıştır. Windows yönetici izni sorar; <b>Evet</b> de.</li>
+      <li>Seçenekleri işaretle: <b>Masaüstüne kısayol ekle</b>, <b>Windows açılışında başlat</b>, <b>Fare sürücüsünü kur (WinUSB)</b>. Üçü de açık başlar.</li>
+      <li><b>Kur</b>'a bas. Program <code>C:\Program Files\MMO7</code>'ye kurulur, Başlat menüsüne kısayol eklenir ve program başlar.</li>
+      <li>Fare birkaç saniye içinde tekrar hareket eder. Bitti.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">Fare kurulum sırasında takılı değilse sürücü kurulmaz; sonra B yolunu kullan. Program ve kaldırıcı <i>Ayarlar → Uygulamalar</i> listesinde "MMO 7" olarak görünür.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">PROGRAMDAN</span>B) Otomatik sürücü kurulumu</h3>
+    <ol>
+      <li>MMO 7'yi tak ve ayar penceresini aç.</li>
+      <li>Pencerenin üstünde sarı bir şerit görürsün: <i>"WinUSB sürücüsü kurulu değil"</i>. <b>Otomatik kur</b>'a bas.</li>
+      <li>Windows yönetici izni sorar; <b>Evet</b> de. Birkaç saniye sonra sarı şerit kaybolur ve fare tekrar hareket eder.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">Ne yapar? Windows'un kendi WinUSB sürücüsünü (<code>winusb.inf</code>) MMO 7'ye kurar ve programın fareyi bulacağı kimliği kaydeder. İnternetten bir şey indirmez, sertifika eklemez. Aynı işi <b>Ayarlar → Sürücü → WinUSB'yi yeniden kur</b> da yapar.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">ELLE</span>C) Zadig ile kurulum</h3>
+    <p>Sadece A ve B başarısız olursa gerekir. Zadig, bir cihazın sürücüsünü WinUSB ile değiştiren ücretsiz bir araçtır.</p>
+    <ol>
+      <li>Zadig'i resmi sitesinden indir: <code>zadig.akeo.ie</code> (kurulum gerektirmez). Çalıştır, yönetici iznine <b>Evet</b> de.</li>
+      <li>Üst menüden <b>Options → List All Devices</b> seçeneğini işaretle.</li>
+      <li>Açılır listeden MMO 7'yi seç ("Mad Catz M.M.O.7", "USB Input Device" gibi görünebilir).<br>
+          <b>Mutlaka kontrol et:</b> alttaki <b>USB ID</b> kutularında <code>0738</code> ve <code>1713</code> yazmalı. Başka sayılar varsa yanlış cihazı (örneğin klavyeni) seçmişsindir.</li>
+      <li>Yeşil okun sağındaki kutuda <b>WinUSB</b> seçili olsun.</li>
+      <li><b>Replace Driver</b>'a bas ve bitmesini bekle (1–2 dakika). Fare bu anda durur; bu normal.</li>
+      <li>Programı aç; fare tekrar hareket eder.</li>
+    </ol>
+  </div>
+
+  <h3>Açılışta başlat</h3>
+  <p>Kurulum programı bunu senin yerine açar. Kapattıysan: <b>dişli → Genel → Windows açılışında başlat</b> (ya da tepsi simgesine sağ tıkla → <b>Windows açılışında başlat</b>). Program açılışta yönetici olarak başlar; böylece fare tuşları yönetici olarak açılmış pencerelerde de çalışır. Açıp kapatırken Windows bir kez yönetici izni sorar.</p>
+
+  <h2 id="tr-use">3. Kullanım</h2>
+  <table>
+    <tr><th>Ne</th><th>Nasıl</th></tr>
+    <tr><td>Ayar penceresini aç</td><td>Masaüstü ya da Başlat menüsündeki <b>MMO 7</b> kısayoluna çift tıkla, ya da tepsideki fare logolu simgeye çift tıkla / sağ tık → <b>Ayarlar</b>. Pencere zaten açıksa öne gelir</td></tr>
+    <tr><td>Tuşa kısayol ata</td><td>Kartına <b>sol tıkla</b>, sonra klavyede kombinasyona bas (örn. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Num1</kbd>)</td></tr>
+    <tr><td>Oyun eylemi seç</td><td>Hazır bir oyun profilindeysen atama penceresinde <b>Oyun eylemi</b> listesi çıkar (örn. <i>Harita TAB</i>). Seçince tuş ve isim birlikte atanır</td></tr>
+    <tr><td>Tuşa isim ver</td><td>Atama penceresinde <b>İsim ver…</b>. İsim kartta büyük, tuşun kendisi yanında küçük yazar. Tuşu değiştirince isim silinir</td></tr>
+    <tr><td>Tekerlek yukarı / aşağı</td><td>Çizimde tekerleğin iki kartı var. Kısayol atarsan her tıkta bir kez basılır; boşsa normal kaydırma yapar</td></tr>
+    <tr><td>F13–F24 gibi özel tuşlar</td><td>Atama penceresinde <b>Özel tuş</b> listesinden seç. Bu tuşlar klavyede olmadığı için basarak atanamaz</td></tr>
+    <tr><td>Sağ yan tuş (19)</td><td>Boşken her basışta sıradaki profile geçer (sağ tık menüsündeki sırayla). Kısayol atarsan o kısayolu gönderir</td></tr>
+    <tr><td>Atamayı temizle</td><td>Kartına <b>sağ tıkla</b></td></tr>
+    <tr><td>Hangi mod düzenleniyor</td><td>Üstteki <b>MODE 1 / 2 / 3</b> sekmeleri. Farenin o anki modunun yanında küçük camgöbeği nokta görünür; faredeki mod tuşuna basınca sekme de o moda geçer</td></tr>
+    <tr><td>Canlı test</td><td>Fareden bir tuşa bas: o tuşun kartı ve çizimdeki noktası parlar</td></tr>
+    <tr><td>Nokta yanlış yerde</td><td><b>Konumları düzenle</b> → noktaları sürükle → <b>Konumları kaydet</b></td></tr>
+    <tr><td>Değişiklikleri uygula</td><td><b>Kaydet</b>. Sürücü yeni ayarı hemen kullanır; yeniden başlatma gerekmez</td></tr>
+    <tr><td>Ayarlar</td><td>Sağ üstteki <b>dişli</b> simgesi. İçinde: dil, Windows açılışında başlat, imleç hızı, DPI kademesi, profil, otomatik profil, sürücü, hakkında</td></tr>
+    <tr><td>İmleç hızı</td><td><b>Ayarlar → Fare</b>. Farenin kendi DPI tuşunun üstüne uygulanır; normal hız 1.00×</td></tr>
+    <tr><td>Dil</td><td><b>Ayarlar → Genel → Dil</b>: Türkçe, English, Deutsch, Español, 简体中文, 日本語</td></tr>
+    <tr><td>Pencereyi tepsiye küçült</td><td>Sağ üstteki <b>—</b> düğmesi. Pencere kapanır, sürücü tepside çalışmaya devam eder</td></tr>
+  </table>
+  <p>Sol ve sağ tık bilerek atanamaz; yanlışlıkla kaybedilmesinler diye.</p>
+
+  <h2 id="tr-profiles">4. Profiller</h2>
+  <h3>Profil değiştirme ve yönetme</h3>
+  <table>
+    <tr><th>Ne</th><th>Nasıl</th></tr>
+    <tr><td>Profil değiştir</td><td>Tepsi simgesine sağ tıkla → <b>Profiller</b> → profile tıkla (etkin olanın yanında tik var). Ya da <b>Ayarlar → Profil</b> listesi. Etkin profilin adı ana ekranda yazar</td></tr>
+    <tr><td>Yeni profil</td><td><b>Ayarlar → Profil → Yeni</b> (boş) ya da <b>Farklı kaydet</b> (şu anki ayarların kopyası)</td></tr>
+    <tr><td>Profil sil</td><td><b>Ayarlar → Profil → Sil</b>. Önce onay sorar; son kalan profil silinemez</td></tr>
+    <tr><td>Kısayolla profil değiştir</td><td><b>Ayarlar → Profil → Kısayol tuşu → Ata</b>, sonra kombinasyona bas (örn. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>) ya da <b>Özel tuş</b> listesinden F13 seç. Bu tuşlar hangi program öndeyse o profile geçirir. Fare tuşlarında kullanmadığın bir kombinasyon seç</td></tr>
+    <tr><td>Profile göre DPI</td><td><b>Ayarlar → Fare → Profil DPI kademesi</b>. Bu profile geçilince fare o kademeye ayarlanır. <b>Değiştirme</b> seçiliyse farenin kademesine dokunulmaz</td></tr>
+    <tr><td>Eski Mad Catz profili</td><td><b>Ayarlar → Profil → Profil aç (.pr0)</b> ya da tepside <b>Profil yükle…</b>: bütün atamaları ve modları alıp yeni profil olarak ekler</td></tr>
+    <tr><td>Profil klasörü</td><td>Klasöre bıraktığın <code>.json</code> ve <code>.pr0</code> dosyaları kendiliğinden profil listesine girer. Açmak için <b>Ayarlar → Profil → Profil klasörü</b> ya da tepside <b>Profiller → Profil klasörü…</b></td></tr>
+    <tr><td>Yedek / paylaşma</td><td><b>Ayarlar → Profil → Dışa aktar / İçe aktar</b> (.json)</td></tr>
+  </table>
+
+  <h3>Otomatik profil</h3>
+  <ol>
+    <li><b>Ayarlar → Otomatik profil</b> → <b>Programa göre profil değiştir</b>'i aç.</li>
+    <li><b>Program ekle…</b> ile oyunun ya da programın <code>.exe</code> dosyasını seç. Yanından profili seç.</li>
+    <li>İstersen bir <b>mod</b> da seç: program öne gelince o mod devreye girer. Faredeki mod tuşuna basınca seçilen mod bırakılır. "Faredeki mod" seçersen sadece profil değişir.</li>
+    <li><b>Diğer programlarda</b>: listede olmayan bir program öne gelince dönülecek profil.</li>
+  </ol>
+  <p>Ayar penceresi öndeyken profil değişmez, böylece bir oyunun profilini rahatça düzenleyebilirsin. Tepsi menüsündeki <b>Otomatik profil</b> tikiyle hepsini tek tıkla açıp kapatabilirsin.</p>
+
+  <h3>Hazır profiller</h3>
+  <p>Şu oyun ve programlar için hazır profiller profil klasöründe gelir: World of Warcraft, Final Fantasy XIV, Guild Wars 2, Elder Scrolls Online, Throne and Liberty, New World, Black Desert, Albion Online, RuneScape, Old School RuneScape, Diablo IV, Path of Exile 2, Lost Ark, tarayıcılar (Chrome, Edge, Firefox, Brave, Opera), Photoshop, Visual Studio Code, Blender ve Office.</p>
+  <ul>
+    <li><b>Ayarlar → Otomatik profil → Hazır profiller…</b> penceresinde bir oyunu işaretle: o oyun öne gelince profili kendiliğinden seçilir.</li>
+    <li>Tuşlar oyunların varsayılan tuşlarına göre atanmıştır. Oyunda tuşları değiştirdiysen profili de düzenle.</li>
+    <li><b>World of Warcraft</b> profili <i>Cyborg-MMO7-Reborn</i> eklentisiyle çalışır: fare tuşları eklentinin beklediği <kbd>Ctrl</kbd>+<kbd>Alt</kbd> kısayollarını gönderir, büyüleri oyunda eklentiyle atarsın.</li>
+    <li>Bir hazır profili silersen geri gelmez; senin profillerine hiç dokunulmaz.</li>
+  </ul>
+
+  <h2 id="tr-trouble">5. Sorun giderme</h2>
+  <h3>Fare hareket etmiyor</h3>
+  <p>Program çalışıyor mu? Saatin yanında fare logolu simgeye bak (gizli simgeler okunun altında olabilir). Yoksa masaüstündeki ya da Başlat menüsündeki <b>MMO 7</b> kısayolunu aç.</p>
+  <h3>Bir tuş oyunda çalışmıyor</h3>
+  <ol>
+    <li>Ayar penceresini aç ve tuşa bas. <b>Kartı parlıyorsa</b> fare ve tuş sağlam; sorun kısayolda ya da oyundadır.</li>
+    <li>Doğru profilde misin? Ana ekrandaki profil adına bak. Otomatik profil açıksa oyun öne gelince profil değişir.</li>
+    <li>Kısayolda <code>Num</code> tuşu varsa <b>NumLock açık</b> olmalı; kapalıyken numpad tuşları farklı tuşlara dönüşür.</li>
+    <li>Oyunun tuş atama ekranında bir aksiyona tıkla ve fare tuşuna bas; oyunun hangi kısayolu gördüğünü orada görürsün.</li>
+    <li><b>Hiçbir kart parlamıyorsa</b> o tuş fareden hiç gelmiyor demektir (tuşun kendisi arızalı olabilir).</li>
+  </ol>
+  <h3>Yönetici olarak açılmış pencerelerde tuşlar çalışmıyor</h3>
+  <p>Windows, normal yetkiyle çalışan bir programın yönetici pencerelerine tuş göndermesine izin vermez. <b>Windows açılışında başlat</b> açık olsun: program o zaman yönetici olarak başlar ve bu pencerelerde de çalışır.</p>
+  <h3>"MMO 7 bulunamadı"</h3>
+  <p>Fareyi çıkarıp yeniden tak. İlk kez kuruyorsan 2. bölümdeki adımları uygula.</p>
+  <h3>Ayrıntılı kayıt</h3>
+  <p>Program yaptıklarını <code>%APPDATA%\MMO7\mmo7_log.txt</code> dosyasına yazar. Bir sorun bildirirken bu dosyayı ekle.</p>
+
+  <h2 id="tr-undo">6. Kaldırma</h2>
+  <ol>
+    <li>Windows'ta <i>Ayarlar → Uygulamalar</i>'ı aç → <b>MMO 7</b> → <b>Kaldır</b> (ya da <code>C:\Program Files\MMO7\kaldir.exe</code>).</li>
+    <li>Kaldırıcı programı kapatır, fareyi WinUSB'den çıkarıp Windows'un normal fare sürücüsüne döndürür ve programı siler. Fare çalışmaya devam eder (yine sadece 5 tuş).</li>
+    <li>Tuş ayarların ve profillerin silinmez (<code>%APPDATA%\MMO7</code>); yeniden kurarsan geri gelir.</li>
+  </ol>
+  <p>Fare WinUSB'den çıkarılamazsa kaldırma durur ve program yerinde kalır, böylece fare çalışmaya devam eder. Fareyi çıkarıp yeniden tak ve tekrar dene. Programı silmeden sadece sürücüyü geri almak için: <b>Ayarlar → Sürücü → WinUSB'yi kaldır</b>.</p>
+
+  <h2 id="tr-files">7. Dosyalar</h2>
+  <table>
+    <tr><th>Dosya</th><th>İçerik</th></tr>
+    <tr><td><code>C:\Program Files\MMO7\</code></td><td>Program (<code>mmo7.exe</code>) ve kaldırıcı (<code>kaldir.exe</code>)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>Profiller (<code>.json</code>, <code>.pr0</code>)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Etkin profilin çalışma kopyası (sürücü bunu okur)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>Otomatik profil kuralları</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Çizimdeki nokta konumları</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Dil seçimi</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Kayıt (sorun giderme için)</td></tr>
+  </table>
+</div>
+

@@ -1,0 +1,162 @@
+<!-- ======================= DEUTSCH ======================= -->
+<div data-l="de">
+  <h1>MMO 7 Tastenverwaltung</h1>
+  <p class="lead">Nutze alle Tasten deiner Mad Catz M.M.O.7 unter Windows 11, ohne die alte Mad Catz-Software.</p>
+  <nav>
+    <a href="#de-what">1. Was ist was?</a><a href="#de-setup">2. Einrichtung</a><a href="#de-use">3. Bedienung</a>
+    <a href="#de-profiles">4. Profile</a><a href="#de-trouble">5. Fehlerbehebung</a><a href="#de-undo">6. Deinstallation</a>
+    <a href="#de-files">7. Dateien</a>
+  </nav>
+
+  <h2 id="de-what">1. Was ist was?</h2>
+  <p>Wer die Bausteine kennt, versteht, was jeder Einrichtungsschritt tut und warum.</p>
+  <dl>
+    <dt>Das Problem</dt>
+    <dd>Die Maus meldet Windows „Ich habe 22 Tasten“. Der Maustreiber von Windows gibt nur die ersten 5 weiter (links, rechts, Mitte, zurück, vorwärts); die Tasten des Daumenfelds erreichen nie ein Programm.</dd>
+    <dt>Alter Mad Catz-Treiber</dt>
+    <dd>Aus dem Jahr 2017. Die Sicherheitsfunktion <b>Speicherintegrität</b> von Windows 11 stuft ihn als inkompatibel ein und blockiert ihn. Um ihn zu nutzen, müsste dieser Schutz ausgeschaltet werden; dieses Programm vermeidet das.</dd>
+    <dt>WinUSB</dt>
+    <dd>Der eigene, von Microsoft signierte generische USB-Treiber von Windows. Er nutzt die Maus nicht selbst, sondern reicht sie direkt an dieses Programm weiter, sodass das Programm alle 22 Tasten sieht.</dd>
+    <dt>mmo7.exe</dt>
+    <dd>Eine Datei, zwei Aufgaben:<br>• <b>Treiber</b>: läuft im Hintergrund mit einem Maus-Logo-Symbol neben der Uhr. Liest die Maus, gibt Bewegungen und Klicks an Windows weiter und macht aus den Zusatztasten Tastenkürzel.<br>• <b>Einstellungsfenster</b>: Tastenbelegung, Profile, Live-Test. Es öffnet sich per Doppelklick auf <code>mmo7.exe</code> oder ihre Verknüpfung und startet auch den Treiber, falls er nicht läuft.</dd>
+    <dt>Modi</dt>
+    <dd>Die Modustaste der Maus wechselt zwischen 3 Modi. Dieselbe Taste kann in jedem Modus ein anderes Kürzel senden. „Beim Moduswechsel senden“ schickt im Moment des Moduswechsels ein Kürzel an das Spiel (zum Beispiel, um Aktionsleisten umzuschalten).</dd>
+    <dt>Profile</dt>
+    <dd>Ein Profil umfasst alle Belegungen aller 3 Modi. Du kannst beliebig viele anlegen (zum Beispiel eins pro Spiel). Für 17 Spiele und Programme gibt es fertige Profile; auf Wunsch wechselt das Profil von selbst, wenn ein Spiel in den Vordergrund kommt.</dd>
+  </dl>
+  <div class="warn"><b>Wichtig:</b> Nach der Einrichtung läuft die Maus vollständig über dieses Programm. Solange das Programm geschlossen ist, bewegt sich die Maus nicht. Halte während der Einrichtung eine zweite Maus oder die Tastatur bereit und lass <b>Mit Windows starten</b> eingeschaltet.</div>
+
+  <h2 id="de-setup">2. Einrichtung</h2>
+  <p>Die Einrichtung ist nur einmal nötig; Windows merkt sie sich. Ist die alte Mad Catz-Software installiert, deinstalliere sie zuerst (<i>Einstellungen → Apps</i>).</p>
+
+  <div class="card auto">
+    <h3><span class="badge">EMPFOHLEN</span>A) Installationsprogramm</h3>
+    <ol>
+      <li>Schließe die MMO 7 an und starte <code>MMO7-Kurulum.exe</code>. Windows fragt nach Administratorrechten; klicke auf <b>Ja</b>.</li>
+      <li>Hake die Optionen an: <b>Desktopverknüpfung erstellen</b>, <b>Mit Windows starten</b>, <b>Maustreiber installieren (WinUSB)</b>. Alle drei sind bereits angehakt.</li>
+      <li>Klicke auf <b>Installieren</b>. Das Programm wird nach <code>C:\Program Files\MMO7</code> installiert, eine Startmenü-Verknüpfung wird angelegt und das Programm startet.</li>
+      <li>Nach wenigen Sekunden bewegt sich die Maus wieder. Fertig.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">Ist die Maus bei der Installation nicht angeschlossen, wird der Treiber nicht installiert; nutze danach Weg B. Das Programm und sein Deinstallationsprogramm erscheinen als „MMO 7“ unter <i>Einstellungen → Apps</i>. Die Fenster des Installationsprogramms gibt es nur auf Türkisch.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">IN DER APP</span>B) Automatische Treibereinrichtung</h3>
+    <ol>
+      <li>Schließe die MMO 7 an und öffne das Einstellungsfenster.</li>
+      <li>Ein gelber Streifen oben meldet <i>„WinUSB-Treiber ist nicht installiert“</i>. Klicke auf <b>Automatisch installieren</b>.</li>
+      <li>Windows fragt nach Administratorrechten; klicke auf <b>Ja</b>. Nach einigen Sekunden verschwindet der gelbe Streifen und die Maus bewegt sich wieder.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">Was passiert dabei? Der Windows-eigene WinUSB-Treiber (<code>winusb.inf</code>) wird für die MMO 7 installiert und die Kennung registriert, über die das Programm die Maus findet. Es wird nichts heruntergeladen und kein Zertifikat hinzugefügt. <b>Einstellungen → Treiber → WinUSB neu installieren</b> macht dasselbe.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">MANUELL</span>C) Einrichtung mit Zadig</h3>
+    <p>Nur nötig, wenn A und B scheitern. Zadig ist ein kostenloses Tool, das den Treiber eines Geräts durch WinUSB ersetzt.</p>
+    <ol>
+      <li>Lade Zadig von der offiziellen Seite herunter: <code>zadig.akeo.ie</code> (keine Installation nötig). Starte es und erlaube Administratorrechte.</li>
+      <li>Hake im Menü <b>Options → List All Devices</b> an.</li>
+      <li>Wähle die MMO 7 in der Ausklappliste (sie heißt eventuell „Mad Catz M.M.O.7“ oder „USB Input Device“).<br>
+          <b>Immer prüfen:</b> In den Feldern <b>USB ID</b> darunter muss <code>0738</code> und <code>1713</code> stehen. Andere Zahlen bedeuten, dass du das falsche Gerät gewählt hast (zum Beispiel deine Tastatur).</li>
+      <li>Im Feld rechts neben dem grünen Pfeil muss <b>WinUSB</b> stehen.</li>
+      <li>Klicke auf <b>Replace Driver</b> und warte (1–2 Minuten). Die Maus bleibt an dieser Stelle stehen; das ist normal.</li>
+      <li>Öffne das Programm; die Maus bewegt sich wieder.</li>
+    </ol>
+  </div>
+
+  <h3>Mit Windows starten</h3>
+  <p>Das Installationsprogramm schaltet das für dich ein. Falls du es ausgeschaltet hast: <b>Zahnrad → Allgemein → Mit Windows starten</b> (oder Rechtsklick auf das Infobereich-Symbol → <b>Mit Windows starten</b>). Das Programm startet dann bei der Anmeldung als Administrator, sodass die Maustasten auch in als Administrator geöffneten Fenstern funktionieren. Beim Umschalten fragt Windows einmal nach Administratorrechten.</p>
+
+  <h2 id="de-use">3. Bedienung</h2>
+  <table>
+    <tr><th>Was</th><th>Wie</th></tr>
+    <tr><td>Einstellungsfenster öffnen</td><td>Doppelklick auf die Verknüpfung <b>MMO 7</b> auf dem Desktop oder im Startmenü, oder Doppelklick auf das Maus-Logo-Symbol im Infobereich / Rechtsklick → <b>Einstellungen</b>. Ist das Fenster schon offen, kommt es in den Vordergrund</td></tr>
+    <tr><td>Kürzel zuweisen</td><td><b>Linksklick</b> auf die Karte der Taste, dann die Kombination auf der Tastatur drücken (z. B. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Num1</kbd>)</td></tr>
+    <tr><td>Spielaktion wählen</td><td>In einem fertigen Spielprofil zeigt das Zuweisungsfenster eine Liste <b>Spielaktion</b> (z. B. <i>Karte TAB</i>). Eine Auswahl weist Taste und Namen zusammen zu</td></tr>
+    <tr><td>Taste benennen</td><td><b>Name…</b> im Zuweisungsfenster. Der Name steht groß auf der Karte, die Taste selbst klein daneben. Wird die Taste geändert, verschwindet der Name</td></tr>
+    <tr><td>Mausrad hoch / runter</td><td>Die Zeichnung hat zwei Karten für das Mausrad. Mit einem Tastenkürzel wird es pro Raststufe einmal gedrückt; ohne Belegung scrollt das Rad normal</td></tr>
+    <tr><td>Sondertasten wie F13–F24</td><td>Im Zuweisungsfenster aus der Liste <b>Sondertaste</b> wählen. Tastaturen haben diese Tasten nicht, daher lassen sie sich nicht per Tastendruck zuweisen</td></tr>
+    <tr><td>Rechte Seitentaste (19)</td><td>Ohne Belegung wechselt jeder Druck zum nächsten Profil (Reihenfolge wie im Rechtsklickmenü). Mit Tastenkürzel sendet sie stattdessen dieses</td></tr>
+    <tr><td>Belegung löschen</td><td><b>Rechtsklick</b> auf die Karte</td></tr>
+    <tr><td>Welchen Modus du bearbeitest</td><td>Die Reiter <b>MODE 1 / 2 / 3</b> oben. Ein kleiner türkiser Punkt markiert den aktuellen Modus der Maus; ein Druck auf die Modustaste der Maus wechselt auch den Reiter</td></tr>
+    <tr><td>Live-Test</td><td>Drücke eine Maustaste: ihre Karte und ihr Punkt auf der Zeichnung leuchten auf</td></tr>
+    <tr><td>Ein Punkt sitzt falsch</td><td><b>Positionen bearbeiten</b> → Punkte ziehen → <b>Positionen speichern</b></td></tr>
+    <tr><td>Änderungen übernehmen</td><td><b>Speichern</b>. Der Treiber verwendet die neuen Einstellungen sofort; kein Neustart nötig</td></tr>
+    <tr><td>Einstellungen</td><td>Das <b>Zahnrad</b>-Symbol oben rechts. Darin: Sprache, Mit Windows starten, Zeigergeschwindigkeit, DPI-Stufe, Profil, Auto-Profil, Treiber, Info</td></tr>
+    <tr><td>Zeigergeschwindigkeit</td><td><b>Einstellungen → Maus</b>. Wirkt zusätzlich zur eigenen DPI-Taste der Maus; normale Geschwindigkeit ist 1.00×</td></tr>
+    <tr><td>Sprache</td><td><b>Einstellungen → Allgemein → Sprache</b>: Türkçe, English, Deutsch, Español, 简体中文, 日本語</td></tr>
+    <tr><td>In den Infobereich minimieren</td><td>Die Schaltfläche <b>—</b> oben rechts. Das Fenster schließt sich, der Treiber läuft im Infobereich weiter</td></tr>
+  </table>
+  <p>Links- und Rechtsklick lassen sich absichtlich nicht neu belegen, damit sie nicht versehentlich verloren gehen.</p>
+
+  <h2 id="de-profiles">4. Profile</h2>
+  <h3>Profile wechseln und verwalten</h3>
+  <table>
+    <tr><th>Was</th><th>Wie</th></tr>
+    <tr><td>Profil wechseln</td><td>Rechtsklick auf das Infobereich-Symbol → <b>Profile</b> → ein Profil anklicken (das aktive hat einen Haken). Oder die Liste unter <b>Einstellungen → Profil</b>. Der Name des aktiven Profils steht im Hauptfenster</td></tr>
+    <tr><td>Neues Profil</td><td><b>Einstellungen → Profil → Neu</b> (leer) oder <b>Speichern unter</b> (eine Kopie der aktuellen Einstellungen)</td></tr>
+    <tr><td>Profil löschen</td><td><b>Einstellungen → Profil → Löschen</b>. Es wird vorher nachgefragt; das letzte Profil lässt sich nicht löschen</td></tr>
+    <tr><td>Profil per Tastenkürzel wechseln</td><td><b>Einstellungen → Profil → Tastenkürzel → Festlegen</b>, dann die Kombination drücken (z. B. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>) oder F13 aus der Liste <b>Sondertaste</b> wählen. Die Tasten wechseln zu diesem Profil, egal welches Programm im Vordergrund ist. Wähle eine Kombination, die deine Maustasten nicht verwenden</td></tr>
+    <tr><td>DPI pro Profil</td><td><b>Einstellungen → Maus → Profil-DPI-Stufe</b>. Die Maus wird auf diese Stufe gesetzt, sobald das Profil aktiv wird. Mit <b>Nicht ändern</b> bleibt die Stufe der Maus unverändert</td></tr>
+    <tr><td>Altes Mad Catz-Profil</td><td><b>Einstellungen → Profil → Profil öffnen (.pr0)</b> oder <b>Profil laden…</b> im Infobereich: übernimmt alle Belegungen und Modi und fügt sie als neues Profil hinzu</td></tr>
+    <tr><td>Profilordner</td><td><code>.json</code>- und <code>.pr0</code>-Dateien, die du in den Ordner legst, erscheinen von selbst in der Profilliste. Öffnen mit <b>Einstellungen → Profil → Profilordner</b> oder <b>Profile → Profilordner…</b> im Infobereich</td></tr>
+    <tr><td>Sichern / teilen</td><td><b>Einstellungen → Profil → Exportieren / Importieren</b> (.json)</td></tr>
+  </table>
+
+  <h3>Auto-Profil</h3>
+  <ol>
+    <li><b>Einstellungen → Auto-Profil</b> → <b>Profil je nach Programm wechseln</b> einschalten.</li>
+    <li>Mit <b>Programm hinzufügen…</b> die <code>.exe</code>-Datei des Spiels oder Programms auswählen. Daneben ein Profil wählen.</li>
+    <li>Optional auch einen <b>Modus</b> wählen: er greift, wenn das Programm in den Vordergrund kommt. Ein Druck auf die Modustaste der Maus hebt den gewählten Modus auf. Mit „Modus der Maus“ wechselt nur das Profil.</li>
+    <li><b>Andere Programme</b>: das Profil, zu dem zurückgewechselt wird, wenn ein nicht gelistetes Programm in den Vordergrund kommt.</li>
+  </ol>
+  <p>Solange das Einstellungsfenster im Vordergrund ist, wechselt das Profil nicht, sodass du das Profil eines Spiels in Ruhe bearbeiten kannst. Der Haken <b>Auto-Profil</b> im Menü des Infobereichs schaltet alles mit einem Klick ein oder aus.</p>
+
+  <h3>Fertige Profile</h3>
+  <p>Im Profilordner liegen fertige Profile für: World of Warcraft, Final Fantasy XIV, Guild Wars 2, Elder Scrolls Online, Throne and Liberty, New World, Black Desert, Albion Online, RuneScape, Old School RuneScape, Diablo IV, Path of Exile 2, Lost Ark, Webbrowser (Chrome, Edge, Firefox, Brave, Opera), Photoshop, Visual Studio Code, Blender und Office.</p>
+  <ul>
+    <li>Hake ein Spiel unter <b>Einstellungen → Auto-Profil → Fertige Profile…</b> an: sein Profil wird von selbst gewählt, wenn das Spiel in den Vordergrund kommt.</li>
+    <li>Die Tasten folgen der Standardbelegung des jeweiligen Spiels. Hast du die Tasten im Spiel geändert, passe auch das Profil an.</li>
+    <li>Das Profil <b>World of Warcraft</b> arbeitet mit dem Addon <i>Cyborg-MMO7-Reborn</i>: Die Maustasten senden die <kbd>Ctrl</kbd>+<kbd>Alt</kbd>-Kürzel, die das Addon erwartet, und du belegst die Zauber im Spiel mit dem Addon.</li>
+    <li>Ein gelöschtes fertiges Profil kommt nicht zurück; deine eigenen Profile werden nie angetastet.</li>
+  </ul>
+
+  <h2 id="de-trouble">5. Fehlerbehebung</h2>
+  <h3>Die Maus bewegt sich nicht</h3>
+  <p>Läuft das Programm? Suche das Maus-Logo-Symbol im Infobereich neben der Uhr (es kann unter dem Pfeil für ausgeblendete Symbole liegen). Wenn nicht, öffne die Verknüpfung <b>MMO 7</b> auf dem Desktop oder im Startmenü.</p>
+  <h3>Eine Taste tut im Spiel nichts</h3>
+  <ol>
+    <li>Öffne das Einstellungsfenster und drücke die Taste. <b>Leuchtet ihre Karte auf</b>, sind Maus und Taste in Ordnung; das Problem liegt am Kürzel oder am Spiel.</li>
+    <li>Bist du im richtigen Profil? Prüfe den Profilnamen im Hauptfenster. Mit Auto-Profil wechselt das Profil, wenn das Spiel in den Vordergrund kommt.</li>
+    <li>Verwendet das Kürzel eine <code>Num</code>-Taste, <b>muss NumLock an sein</b>; ist es aus, werden Ziffernblocktasten zu anderen Tasten.</li>
+    <li>Klicke im Tastenbelegungsmenü des Spiels auf eine Aktion und drücke die Maustaste; so siehst du, welches Kürzel beim Spiel ankommt.</li>
+    <li><b>Leuchtet keine Karte auf</b>, kommt die Taste gar nicht von der Maus an (der Schalter selbst kann defekt sein).</li>
+  </ol>
+  <h3>Tasten tun in als Administrator geöffneten Fenstern nichts</h3>
+  <p>Windows lässt ein Programm mit normalen Rechten keine Tasten an Administratorfenster senden. Lass <b>Mit Windows starten</b> eingeschaltet: Das Programm startet dann als Administrator und funktioniert auch in diesen Fenstern.</p>
+  <h3>„MMO 7 nicht gefunden“</h3>
+  <p>Zieh die Maus ab und steck sie wieder ein. Beim ersten Mal folge den Schritten in Abschnitt 2.</p>
+  <h3>Ausführliches Protokoll</h3>
+  <p>Das Programm schreibt, was es tut, in <code>%APPDATA%\MMO7\mmo7_log.txt</code>. Hänge diese Datei an, wenn du ein Problem meldest.</p>
+
+  <h2 id="de-undo">6. Deinstallation</h2>
+  <ol>
+    <li>Öffne in Windows <i>Einstellungen → Apps</i> → <b>MMO 7</b> → <b>Deinstallieren</b> (oder starte <code>C:\Program Files\MMO7\kaldir.exe</code>).</li>
+    <li>Das Deinstallationsprogramm schließt das Programm, nimmt die Maus von WinUSB, setzt sie zurück auf den normalen Maustreiber von Windows und entfernt dann das Programm. Die Maus funktioniert weiter (wieder nur mit 5 Tasten).</li>
+    <li>Deine Tasteneinstellungen und Profile werden nicht gelöscht (<code>%APPDATA%\MMO7</code>); bei einer Neuinstallation sind sie wieder da.</li>
+  </ol>
+  <p>Lässt sich die Maus nicht von WinUSB nehmen, bricht die Deinstallation ab und das Programm bleibt, damit die Maus weiter funktioniert. Zieh die Maus ab, steck sie wieder ein und versuche es erneut. Um nur den Treiber rückgängig zu machen, ohne das Programm zu entfernen: <b>Einstellungen → Treiber → WinUSB entfernen</b>.</p>
+
+  <h2 id="de-files">7. Dateien</h2>
+  <table>
+    <tr><th>Datei</th><th>Inhalt</th></tr>
+    <tr><td><code>C:\Program Files\MMO7\</code></td><td>Das Programm (<code>mmo7.exe</code>) und das Deinstallationsprogramm (<code>kaldir.exe</code>)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>Profile (<code>.json</code>, <code>.pr0</code>)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Arbeitskopie des aktiven Profils (der Treiber liest diese Datei)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>Regeln für das Auto-Profil</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Positionen der Punkte auf der Zeichnung</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Gewählte Sprache</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Protokoll (zur Fehlerbehebung)</td></tr>
+  </table>
+</div>
+

@@ -103,7 +103,7 @@ pub fn convert(text: &str) -> Result<Config, String> {
             // kendi atamasi olmayan tuslar fallback modundan gelir
             let mut keys = s.fallback.as_ref().and_then(|f| shifts.get(f)).map(|f| f.keys.clone()).unwrap_or_default();
             keys.extend(s.keys.clone());
-            (s.sel[0], Mode { name: s.name.clone(), on_enter: s.on_enter.clone(), keys })
+            (s.sel[0], Mode { name: s.name.clone(), on_enter: s.on_enter.clone(), keys, labels: Default::default() })
         })
         .collect();
     modes.sort_by_key(|(b, _)| *b);
@@ -114,6 +114,8 @@ pub fn convert(text: &str) -> Result<Config, String> {
         mode_bits: modes.iter().map(|(b, _)| *b).collect(),
         modes: modes.into_iter().map(|(_, m)| m).collect(),
         sensitivity: 1.0,
+        profile: String::new(),
+        dpi: None,
     };
     cfg.validate()?;
     Ok(cfg)

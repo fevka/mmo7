@@ -1,0 +1,162 @@
+<!-- ======================= ENGLISH ======================= -->
+<div data-l="en">
+  <h1>MMO 7 Key Manager</h1>
+  <p class="lead">Use every button of your Mad Catz M.M.O.7 on Windows 11, without the old Mad Catz software.</p>
+  <nav>
+    <a href="#en-what">1. What is what?</a><a href="#en-setup">2. Setup</a><a href="#en-use">3. Usage</a>
+    <a href="#en-profiles">4. Profiles</a><a href="#en-trouble">5. Troubleshooting</a><a href="#en-undo">6. Uninstall</a>
+    <a href="#en-files">7. Files</a>
+  </nav>
+
+  <h2 id="en-what">1. What is what?</h2>
+  <p>Knowing the pieces first makes it clear what each setup step does and why.</p>
+  <dl>
+    <dt>The problem</dt>
+    <dd>The mouse tells Windows "I have 22 buttons". Windows' own mouse driver only passes on the first 5 (left, right, middle, back, forward); the thumb panel buttons never reach any program.</dd>
+    <dt>Old Mad Catz driver</dt>
+    <dd>From 2017. Windows 11's <b>Memory Integrity</b> security feature marks it incompatible and blocks it. Running it would mean turning that protection off; this program avoids that.</dd>
+    <dt>WinUSB</dt>
+    <dd>Windows' own, Microsoft-signed generic USB driver. It does not use the mouse itself; it hands it straight to this program, so the program sees all 22 buttons.</dd>
+    <dt>mmo7.exe</dt>
+    <dd>One file, two jobs:<br>• <b>Driver</b>: runs in the background with a mouse-logo icon next to the clock. Reads the mouse, passes movement and clicks to Windows, turns the extra buttons into keyboard shortcuts.<br>• <b>Settings window</b>: key assignment, profiles, live test. It opens when you double-click <code>mmo7.exe</code> or its shortcut, and starts the driver too if it is not running.</dd>
+    <dt>Modes</dt>
+    <dd>The mouse's mode button cycles through 3 modes. The same button can send a different shortcut in each mode. "Send on mode switch" sends a shortcut to the game the moment the mode changes (for example to switch action bars).</dd>
+    <dt>Profiles</dt>
+    <dd>A profile is every assignment of all 3 modes. You can keep as many as you like (for example one per game). Ready-made profiles come for 17 games and programs; if you want, the profile switches by itself when a game comes to the front.</dd>
+  </dl>
+  <div class="warn"><b>Important:</b> after setup the mouse runs entirely through this program. While the program is closed the mouse does not move. Keep a second mouse or the keyboard handy during setup, and leave <b>Start with Windows</b> on.</div>
+
+  <h2 id="en-setup">2. Setup</h2>
+  <p>Setup is done once; Windows remembers it. If the old Mad Catz software is installed, uninstall it first (<i>Settings → Apps</i>).</p>
+
+  <div class="card auto">
+    <h3><span class="badge">RECOMMENDED</span>A) Installer</h3>
+    <ol>
+      <li>Plug in the MMO 7 and run <code>MMO7-Kurulum.exe</code>. Windows asks for administrator permission; click <b>Yes</b>.</li>
+      <li>Tick the options: <b>Add desktop shortcut</b>, <b>Start with Windows</b>, <b>Install the mouse driver (WinUSB)</b>. All three start ticked.</li>
+      <li>Press <b>Install</b>. The program is installed to <code>C:\Program Files\MMO7</code>, a Start menu shortcut is added and the program starts.</li>
+      <li>The mouse moves again within a few seconds. Done.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">If the mouse is not plugged in during setup, the driver is not installed; use way B afterwards. The program and its uninstaller appear as "MMO 7" in <i>Settings → Apps</i>. The installer's windows are in Turkish only.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">IN THE APP</span>B) Automatic driver setup</h3>
+    <ol>
+      <li>Plug in the MMO 7 and open the settings window.</li>
+      <li>A yellow strip at the top says <i>"WinUSB driver is not installed"</i>. Press <b>Install automatically</b>.</li>
+      <li>Windows asks for administrator permission; click <b>Yes</b>. After a few seconds the yellow strip disappears and the mouse moves again.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">What does it do? It installs Windows' own WinUSB driver (<code>winusb.inf</code>) on the MMO 7 and registers the ID the program uses to find the mouse. It downloads nothing and adds no certificates. <b>Settings → Driver → Reinstall WinUSB</b> does the same.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">MANUAL</span>C) Setup with Zadig</h3>
+    <p>Only needed if A and B fail. Zadig is a free tool that replaces a device's driver with WinUSB.</p>
+    <ol>
+      <li>Download Zadig from its official site: <code>zadig.akeo.ie</code> (no installation needed). Run it and allow administrator permission.</li>
+      <li>In the menu, tick <b>Options → List All Devices</b>.</li>
+      <li>Pick the MMO 7 from the drop-down (it may show as "Mad Catz M.M.O.7" or "USB Input Device").<br>
+          <b>Always check:</b> the <b>USB ID</b> boxes below must read <code>0738</code> and <code>1713</code>. Any other numbers mean you picked the wrong device (for example your keyboard).</li>
+      <li>The box to the right of the green arrow must say <b>WinUSB</b>.</li>
+      <li>Press <b>Replace Driver</b> and wait (1–2 minutes). The mouse stops at this point; that is expected.</li>
+      <li>Open the program; the mouse moves again.</li>
+    </ol>
+  </div>
+
+  <h3>Start with Windows</h3>
+  <p>The installer turns this on for you. If you turned it off: <b>gear → General → Start with Windows</b> (or right-click the tray icon → <b>Start with Windows</b>). The program then starts as administrator at logon, so the mouse buttons also work in windows opened as administrator. Windows asks for administrator permission once when you switch it.</p>
+
+  <h2 id="en-use">3. Usage</h2>
+  <table>
+    <tr><th>What</th><th>How</th></tr>
+    <tr><td>Open the settings window</td><td>Double-click the <b>MMO 7</b> shortcut on the desktop or in the Start menu, or double-click the mouse-logo tray icon / right-click → <b>Settings</b>. If the window is already open it comes to the front</td></tr>
+    <tr><td>Assign a shortcut</td><td><b>Left-click</b> the button's card, then press the combination on your keyboard (e.g. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Num1</kbd>)</td></tr>
+    <tr><td>Pick a game action</td><td>In a ready-made game profile, the assign window shows a <b>Game action</b> list (e.g. <i>Map TAB</i>). Picking one assigns the key and the name together</td></tr>
+    <tr><td>Name a button</td><td><b>Name…</b> in the assign window. The name is shown large on the card, the key itself small next to it. Changing the key removes the name</td></tr>
+    <tr><td>Wheel up / down</td><td>The drawing has two cards for the wheel. If you assign a shortcut, it is pressed once per notch; if empty, the wheel scrolls normally</td></tr>
+    <tr><td>Special keys like F13–F24</td><td>Pick them from the <b>Special key</b> list in the assign window. Keyboards don't have these keys, so they can't be assigned by pressing</td></tr>
+    <tr><td>Right side button (19)</td><td>When empty, each press switches to the next profile (in the right-click menu order). If you assign a shortcut, it sends that shortcut instead</td></tr>
+    <tr><td>Clear an assignment</td><td><b>Right-click</b> the card</td></tr>
+    <tr><td>Which mode you are editing</td><td>The <b>MODE 1 / 2 / 3</b> tabs at the top. A small cyan dot marks the mouse's current mode; pressing the mode button on the mouse switches the tab too</td></tr>
+    <tr><td>Live test</td><td>Press a mouse button: its card and its dot on the drawing light up</td></tr>
+    <tr><td>A dot is in the wrong place</td><td><b>Edit positions</b> → drag the dots → <b>Save positions</b></td></tr>
+    <tr><td>Apply changes</td><td><b>Save</b>. The driver uses the new settings right away; no restart needed</td></tr>
+    <tr><td>Settings</td><td>The <b>gear</b> icon at the top right. Inside: language, start with Windows, pointer speed, DPI level, profile, auto profile, driver, about</td></tr>
+    <tr><td>Pointer speed</td><td><b>Settings → Mouse</b>. Applied on top of the mouse's own DPI button; normal speed is 1.00×</td></tr>
+    <tr><td>Language</td><td><b>Settings → General → Language</b>: Türkçe, English, Deutsch, Español, 简体中文, 日本語</td></tr>
+    <tr><td>Minimize to tray</td><td>The <b>—</b> button at the top right. The window closes, the driver keeps running in the tray</td></tr>
+  </table>
+  <p>Left and right click cannot be reassigned, on purpose, so they cannot be lost by accident.</p>
+
+  <h2 id="en-profiles">4. Profiles</h2>
+  <h3>Switching and managing profiles</h3>
+  <table>
+    <tr><th>What</th><th>How</th></tr>
+    <tr><td>Switch profile</td><td>Right-click the tray icon → <b>Profiles</b> → click a profile (the active one has a tick). Or the list in <b>Settings → Profile</b>. The active profile's name is shown on the main screen</td></tr>
+    <tr><td>New profile</td><td><b>Settings → Profile → New</b> (empty) or <b>Save as</b> (a copy of the current settings)</td></tr>
+    <tr><td>Delete a profile</td><td><b>Settings → Profile → Delete</b>. It asks first; the last profile cannot be deleted</td></tr>
+    <tr><td>Switch profile with a hotkey</td><td><b>Settings → Profile → Hotkey → Set</b>, then press the combination (e.g. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>) or pick F13 from the <b>Special key</b> list. The keys switch to that profile whatever program is in front. Pick a combination your mouse buttons don't use</td></tr>
+    <tr><td>DPI per profile</td><td><b>Settings → Mouse → Profile DPI level</b>. The mouse is set to that level when the profile becomes active. With <b>Don't change</b> the mouse's level is left alone</td></tr>
+    <tr><td>Old Mad Catz profile</td><td><b>Settings → Profile → Open profile (.pr0)</b> or <b>Load profile…</b> in the tray: takes every assignment and mode and adds it as a new profile</td></tr>
+    <tr><td>Profile folder</td><td><code>.json</code> and <code>.pr0</code> files you drop into the folder show up in the profile list by themselves. Open it with <b>Settings → Profile → Profile folder</b> or <b>Profiles → Profile folder…</b> in the tray</td></tr>
+    <tr><td>Back up / share</td><td><b>Settings → Profile → Export / Import</b> (.json)</td></tr>
+  </table>
+
+  <h3>Auto profile</h3>
+  <ol>
+    <li><b>Settings → Auto profile</b> → turn on <b>Switch profile by program</b>.</li>
+    <li>Use <b>Add program…</b> to pick the game's or program's <code>.exe</code> file. Choose a profile next to it.</li>
+    <li>Optionally choose a <b>mode</b> too: it takes effect when the program comes to the front. Pressing the mode button on the mouse drops the chosen mode. With "Mouse's mode" only the profile changes.</li>
+    <li><b>Other programs</b>: the profile to go back to when a program that is not listed comes to the front.</li>
+  </ol>
+  <p>The profile does not change while the settings window is in front, so you can edit a game's profile in peace. The <b>Auto profile</b> tick in the tray menu turns it all on or off with one click.</p>
+
+  <h3>Ready-made profiles</h3>
+  <p>Ready-made profiles come in the profile folder for: World of Warcraft, Final Fantasy XIV, Guild Wars 2, Elder Scrolls Online, Throne and Liberty, New World, Black Desert, Albion Online, RuneScape, Old School RuneScape, Diablo IV, Path of Exile 2, Lost Ark, web browsers (Chrome, Edge, Firefox, Brave, Opera), Photoshop, Visual Studio Code, Blender and Office.</p>
+  <ul>
+    <li>Tick a game in <b>Settings → Auto profile → Ready-made profiles…</b>: its profile is picked by itself when that game comes to the front.</li>
+    <li>The buttons follow each game's default keys. If you changed the keys in the game, edit the profile too.</li>
+    <li>The <b>World of Warcraft</b> profile works with the <i>Cyborg-MMO7-Reborn</i> addon: the mouse buttons send the <kbd>Ctrl</kbd>+<kbd>Alt</kbd> shortcuts the addon expects, and you assign spells in the game with the addon.</li>
+    <li>A ready-made profile you delete does not come back; your own profiles are never touched.</li>
+  </ul>
+
+  <h2 id="en-trouble">5. Troubleshooting</h2>
+  <h3>The mouse does not move</h3>
+  <p>Is the program running? Look for the mouse-logo tray icon next to the clock (it may be under the hidden icons arrow). If not, open the <b>MMO 7</b> shortcut on the desktop or in the Start menu.</p>
+  <h3>A button does nothing in the game</h3>
+  <ol>
+    <li>Open the settings window and press the button. <b>If its card lights up</b>, the mouse and button are fine; the problem is the shortcut or the game.</li>
+    <li>Are you on the right profile? Check the profile name on the main screen. With auto profile on, the profile changes when the game comes to the front.</li>
+    <li>If the shortcut uses a <code>Num</code> key, <b>NumLock must be on</b>; with it off, numpad keys turn into other keys.</li>
+    <li>In the game's key binding screen, click an action and press the mouse button; you will see which shortcut the game receives.</li>
+    <li><b>If no card lights up</b>, the button never arrives from the mouse (the switch itself may be faulty).</li>
+  </ol>
+  <h3>Buttons do nothing in windows opened as administrator</h3>
+  <p>Windows does not let a program running with normal rights send keys to administrator windows. Keep <b>Start with Windows</b> on: the program then starts as administrator and works in those windows too.</p>
+  <h3>"MMO 7 not found"</h3>
+  <p>Unplug the mouse and plug it back in. If this is your first time, follow the steps in section 2.</p>
+  <h3>Detailed log</h3>
+  <p>The program writes what it does to <code>%APPDATA%\MMO7\mmo7_log.txt</code>. Attach this file when reporting a problem.</p>
+
+  <h2 id="en-undo">6. Uninstall</h2>
+  <ol>
+    <li>Open <i>Settings → Apps</i> in Windows → <b>MMO 7</b> → <b>Uninstall</b> (or run <code>C:\Program Files\MMO7\kaldir.exe</code>).</li>
+    <li>The uninstaller closes the program, takes the mouse off WinUSB and puts it back on Windows' normal mouse driver, then removes the program. The mouse keeps working (again only 5 buttons).</li>
+    <li>Your key settings and profiles are not deleted (<code>%APPDATA%\MMO7</code>); they come back if you reinstall.</li>
+  </ol>
+  <p>If the mouse cannot be taken off WinUSB, the uninstall stops and the program stays, so the mouse keeps working. Unplug the mouse, plug it back in and try again. To undo only the driver without removing the program: <b>Settings → Driver → Remove WinUSB</b>.</p>
+
+  <h2 id="en-files">7. Files</h2>
+  <table>
+    <tr><th>File</th><th>Contents</th></tr>
+    <tr><td><code>C:\Program Files\MMO7\</code></td><td>The program (<code>mmo7.exe</code>) and the uninstaller (<code>kaldir.exe</code>)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>Profiles (<code>.json</code>, <code>.pr0</code>)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Working copy of the active profile (the driver reads this)</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>Auto profile rules</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Dot positions on the drawing</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Language choice</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Log (for troubleshooting)</td></tr>
+  </table>
+</div>
+

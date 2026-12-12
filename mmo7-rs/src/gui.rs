@@ -3,7 +3,7 @@
 
 use crate::config::{self, Config};
 use crate::i18n::{self, Lang, T};
-use crate::{pr0, sys};
+use crate::sys;
 use eframe::egui::{self, pos2, vec2, Align2, Color32, CursorIcon, FontFamily, FontId, Id, LayerId, Order, Pos2, Rect, Response, Rounding, Sense, Stroke, Ui};
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -53,6 +53,7 @@ fn glow() -> Color32 {
 
 /// Blueprint resmi (1600x1097) uzerindeki tus noktalari: (tus, sol sutunda mi, resim koordinati)
 const SPOTS: &[(u32, bool, [f32; 2])] = &[
+    (23, true, [505.0, 122.0]),
     (3, true, [505.0, 150.0]),
     (21, true, [560.0, 238.0]),
     (5, true, [560.0, 598.0]),
@@ -61,6 +62,8 @@ const SPOTS: &[(u32, bool, [f32; 2])] = &[
     (9, true, [640.0, 685.0]),
     (13, true, [640.0, 732.0]),
     (8, true, [430.0, 900.0]),
+    (24, false, [515.0, 178.0]),
+    (19, false, [880.0, -22.0]),
     (22, false, [745.0, 148.0]),
     (14, false, [760.0, 450.0]),
     (15, false, [830.0, 600.0]),
@@ -70,6 +73,11 @@ const SPOTS: &[(u32, bool, [f32; 2])] = &[
     (7, false, [890.0, 795.0]),
 ];
 const IMG: [f32; 2] = [1600.0, 1097.0];
+/// Cizimde gorunmeyen sag yan tus (19): farenin sag yaninda, sag tusun onunun altinda. Cizimin disinda (bos
+/// alanda), sag tusun yaninda gosterilir. Resim koordinati.
+const SIDE_BTN: ([f32; 2], [f32; 2]) = ([880.0, -22.0], [0.97, 0.24]);
+/// Yakalama penceresinde etkin profilin genel kisayolu icin yuva adi
+const HOTKEY: &str = "hotkey";
 
 /// Kahverengi cizgi resmini blueprint renklerine boyar: cizgiler acik mavi, govde cok hafif dolgu.
 fn blueprint_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
@@ -288,7 +296,34 @@ fn win_button(ui: &mut Ui, icon: WinIcon, tip: &str) -> Response {
     resp.on_hover_text(tip)
 }
 
-fn load_fonts(ctx: &egui::Context) {
+/// Dosyayi salt okunur bellege esler: buyuk CJK yazi tipleri (15-20 MB) kopyalanmaz, yalniz kullanilan
+/// sayfalari okunur. Pencere kapanana kadar acik kalir.
+fn map_file(path: &str) -> Option<&'static [u8]> {
+    use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{CreateFileW, GetFileSizeEx, FILE_SHARE_READ, OPEN_EXISTING};
+    use windows_sys::Win32::System::Memory::{CreateFileMappingW, MapViewOfFile, FILE_MAP_READ, PAGE_READONLY};
+    unsafe {
+        let file = CreateFileW(sys::wide(path).as_ptr(), GENERIC_READ, FILE_SHARE_READ, std::ptr::null(), OPEN_EXISTING, 0, std::ptr::null_mut());
+        if file == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let mut size = 0i64;
+        let map = if GetFileSizeEx(file, &mut size) != 0 && size > 0 {
+            CreateFileMappingW(file, std::ptr::null(), PAGE_READONLY, 0, 0, std::ptr::null())
+        } else {
+            std::ptr::null_mut()
+        };
+        CloseHandle(file);
+        if map.is_null() {
+            return None;
+        }
+        let view = MapViewOfFile(map, FILE_MAP_READ, 0, 0, 0);
+        CloseHandle(map); // gorunum acik kaldikca esleme yasar
+        (!view.Value.is_null()).then(|| std::slice::from_raw_parts(view.Value as *const u8, size as usize))
+    }
+}
+
+fn load_fonts(ctx: &egui::Context, lang: Lang) {
     let mut fonts = egui::FontDefinitions::default();
     let dir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into()) + r"\Fonts\";
     let mut add = |name: &str, file: &str, fam: FontFamily| {
@@ -300,6 +335,27 @@ fn load_fonts(ctx: &egui::Context) {
     add("segoe", "segoeui.ttf", FontFamily::Proportional);
     add("consolas", "consola.ttf", FontFamily::Monospace);
     add("segoe-sb", "seguisb.ttf", FontFamily::Name("bold".into()));
+    // Cince/Japonca harfler Segoe'de yok: Windows'un kendi yazi tipleri yedek olarak sona eklenir. Japoncada
+    // ortak Han harfleri Japonca bicimiyle cizilsin diye Yu Gothic once gelir.
+    static CJK: std::sync::OnceLock<Vec<(&str, &'static [u8])>> = std::sync::OnceLock::new();
+    let cjk = CJK.get_or_init(|| {
+        [("yahei", "msyh.ttc"), ("yugothic", "YuGothM.ttc")]
+            .into_iter()
+            .filter_map(|(name, file)| map_file(&format!("{dir}{file}")).map(|b| (name, b)))
+            .collect()
+    });
+    let mut order: Vec<_> = cjk.iter().collect();
+    if lang == Lang::Ja {
+        order.reverse();
+    }
+    for (name, bytes) in order {
+        // Yu Gothic harfleri Segoe'ye gore yukarida cizer: ayni satira otursun diye asagi kaydirilir
+        let dy = if *name == "yugothic" { 0.2 } else { 0.0 };
+        let data = egui::FontData::from_static(bytes).tweak(egui::FontTweak { y_offset_factor: dy, ..Default::default() });
+        fonts.font_data.insert(name.to_string(), data);
+        fonts.families.entry(FontFamily::Proportional).or_default().push(name.to_string());
+        fonts.families.entry(FontFamily::Monospace).or_default().push(name.to_string());
+    }
     // kalin aile yoksa normal yaziya dussun
     let fallback = fonts.families[&FontFamily::Proportional].clone();
     fonts.families.entry(FontFamily::Name("bold".into())).or_default().extend(fallback);
@@ -329,6 +385,9 @@ pub struct App {
     tab: usize,
     status: String,
     capture: Option<Capture>,
+    presets_open: bool,
+    /// (mod, tus, yazilan isim): tusa isim verme penceresi
+    label_edit: Option<(usize, String, String)>,
     confirm_close: bool,
     shared: Option<crate::shared::Shared>,
     live: (u32, Option<usize>), // surucunun bildirdigi basili tuslar ve mod
@@ -340,7 +399,13 @@ pub struct App {
     lang: Lang,
     drv_state: crate::installer::State,
     next_state_check: f64,
-    install: Option<std::sync::Arc<Mutex<Option<Result<u32, String>>>>>, // arka planda suren kurulum
+    install: Option<std::sync::Arc<Mutex<Option<Result<u32, String>>>>>, // arka planda suren kurulum / kaldirma
+    removing: bool,                                                     // suren is WinUSB kaldirma mi
+    profiles: crate::profiles::Profiles,
+    profile: String,                   // penceredeki ayarin ait oldugu profil (kaydet buraya yazar)
+    active_seen: String,               // en son gorulen etkin profil: tepsiden degisirse fark edilsin
+    auto: crate::auto::AutoProfiles,   // otomatik profil kurallari (degisince hemen yazilir)
+    name_edit: Option<(String, bool, bool)>, // profil adi kutusu acik: (ad, yeni bos profil mi, imlec kutuya gitsin mi)
     settings_open: bool,
     speed_pending: Option<f64>, // hiz degisti, bu zamandan beri bekliyor (diske yazilacak)
     autostart: bool,
@@ -410,13 +475,46 @@ mod tests {
         assert_eq!(super::base64(b"foo"), "Zm9v");
         assert_eq!(super::base64(b"foobar"), "Zm9vYmFy");
     }
+
+    /// Her dilin yardim sayfasi ayni bolumlere ve ayni yapiya sahip olmali (ceviride bolum dusmesin).
+    #[test]
+    fn help_has_every_language_with_same_sections() {
+        use crate::i18n::Lang;
+        let ids = |body: &str, code: &str| -> Vec<String> {
+            body.split(&format!("id=\"{code}-")).skip(1).map(|s| s.split('"').next().unwrap().to_string()).collect()
+        };
+        let tr = super::HELP_BODIES[0];
+        let sections = ids(tr, "tr");
+        assert_eq!(sections.len(), 7);
+        for (l, body) in Lang::ALL.iter().zip(super::HELP_BODIES) {
+            let c = l.code();
+            assert!(body.contains(&format!("<div data-l=\"{c}\">")), "{c}");
+            assert_eq!(ids(body, c), sections, "{c}: bolumler");
+            assert_eq!(body.matches(&format!("href=\"#{c}-")).count(), sections.len(), "{c}: icindekiler");
+            for tag in ["<h3", "<tr>", "<li>", "<dt>", "<code>", "<ol>", "<table>"] {
+                assert_eq!(body.matches(tag).count(), tr.matches(tag).count(), "{c}: {tag} sayisi");
+            }
+        }
+        assert!(include_str!("../assets/help.html").contains("__BODY__"));
+    }
 }
+
+/// Yardim sayfasinin dil bolumleri, Lang::ALL sirasiyla.
+const HELP_BODIES: [&str; 6] = [
+    include_str!("../assets/help/tr.html"),
+    include_str!("../assets/help/en.html"),
+    include_str!("../assets/help/de.html"),
+    include_str!("../assets/help/es.html"),
+    include_str!("../assets/help/zh.html"),
+    include_str!("../assets/help/ja.html"),
+];
 
 /// Yardim sayfasini (exe icine gomulu) veri klasorune yazip tarayicida acar.
 fn open_help(lang: Lang) {
     let path = config::data_dir().join("help.html");
     let html = include_str!("../assets/help.html")
-        .replace("__LANG__", if lang == Lang::Tr { "tr" } else { "en" })
+        .replace("__BODY__", &HELP_BODIES.concat())
+        .replace("__LANG__", lang.code())
         .replace("__LOGO__", &format!("data:image/png;base64,{}", base64(sys::LOGO_256)));
     if std::fs::write(&path, html).is_ok() {
         sys::open(&path);
@@ -425,24 +523,30 @@ fn open_help(lang: Lang) {
 
 impl App {
     fn new(ctx: &egui::Context) -> App {
-        load_fonts(ctx);
-        style(ctx);
         let lang = i18n::load();
+        load_fonts(ctx, lang);
+        style(ctx);
         let t = lang.t();
-        let path = config::config_path();
-        let (cfg, status) = match Config::load(&path) {
-            Ok(c) => (c, format!("{}: {}", t.settings_file, path.display())),
-            Err(_) if !path.exists() => (Config::default(), t.no_settings.to_string()),
+        let profiles = crate::profiles::Profiles::standard();
+        crate::presets::seed(&profiles);
+        let profile = profiles.active();
+        let (cfg, status) = match profiles.load(&profile) {
+            Ok(c) => (c, format!("{}: {profile}", t.sec_profile)),
             Err(e) => (Config::default(), format!("{} ({e})", t.settings_bad)),
         };
         let mut anchors: HashMap<u32, [f32; 2]> = SPOTS.iter().map(|&(n, _, at)| (n, at)).collect();
         if let Ok(Ok(saved)) = std::fs::read_to_string(layout_path()).map(|t| serde_json::from_str::<HashMap<u32, [f32; 2]>>(&t)) {
             anchors.extend(saved);
         }
+        // eski surumun 19 icin varsayilan noktasi (sag/sol tus arasi, yanlis yer) kayitliysa yenisi gecsin
+        if matches!(anchors.get(&19), Some(&[690.0, 205.0]) | Some(&[840.0, 92.0]) | Some(&[250.0, 62.0]) | Some(&[322.0, 104.0])) {
+            anchors.insert(19, SIDE_BTN.0);
+        }
         App {
-            cfg, dirty: false, tab: 0, status, capture: None, confirm_close: false, shared: None, live: (0, None), dpi: None, dpi_synced: false,
+            cfg, dirty: false, tab: 0, status, capture: None, presets_open: false, label_edit: None, confirm_close: false, shared: None, live: (0, None), dpi: None, dpi_synced: false,
             tex: blueprint_texture(ctx), anchors, edit_anchors: false, lang,
-            drv_state: crate::installer::state(), next_state_check: 0.0, install: None,
+            drv_state: crate::installer::state(), next_state_check: 0.0, install: None, removing: false,
+            active_seen: profile.clone(), profile, profiles, name_edit: None, auto: crate::auto::AutoProfiles::load(),
             settings_open: std::env::args().any(|a| a == "--ayarlar"), speed_pending: None, autostart: sys::autostart_enabled(), logo: logo_texture(ctx),
         }
     }
@@ -453,13 +557,29 @@ impl App {
             let done = slot.lock().unwrap().take();
             if let Some(r) = done {
                 let t = self.t();
+                let (ok, fail) = if self.removing { (t.remove_ok, t.remove_fail) } else { (t.install_ok, t.install_fail) };
                 self.status = match r {
-                    Ok(0) => t.install_ok.into(),
-                    Ok(code) => format!("{} ({code}, mmo7_log.txt)", t.install_fail),
-                    Err(e) => format!("{}: {e}", t.install_fail),
+                    Ok(0) => ok.into(),
+                    Ok(code) => format!("{fail} ({code}, mmo7_log.txt)"),
+                    Err(e) => format!("{fail}: {e}"),
                 };
                 self.install = None;
                 self.next_state_check = 0.0;
+            }
+        }
+        if now >= self.next_state_check {
+            self.auto = crate::auto::AutoProfiles::load(); // tepsiden acilip kapatilmis olabilir
+            // profil tepsiden degistiyse: kaydedilmemis degisiklik yoksa yeni profili goster
+            let active = self.profiles.active();
+            if active != self.active_seen {
+                self.active_seen = active.clone();
+                if !self.dirty && active != self.profile {
+                    if let Ok(c) = self.profiles.load(&active) {
+                        self.cfg = c;
+                        self.profile = active;
+                        self.status = format!("{}: {}", self.t().profile_switched, self.profile);
+                    }
+                }
             }
         }
         if now >= self.next_state_check {
@@ -469,10 +589,17 @@ impl App {
     }
 
     fn start_install(&mut self) {
+        self.start_driver_job(false);
+    }
+
+    /// WinUSB kurma (--kur) ya da kaldirma (--kaldir-surucu): yonetici izniyle arka planda.
+    fn start_driver_job(&mut self, remove: bool) {
         let slot = std::sync::Arc::new(Mutex::new(None));
         let s = slot.clone();
-        std::thread::spawn(move || *s.lock().unwrap() = Some(sys::run_elevated("--kur")));
+        let arg = if remove { "--kaldir-surucu" } else { "--kur" };
+        std::thread::spawn(move || *s.lock().unwrap() = Some(sys::run_elevated(arg)));
         self.install = Some(slot);
+        self.removing = remove;
     }
 
     /// Fare WinUSB'de degilse sari uyari seridi (arcadium .warning-box)
@@ -513,20 +640,57 @@ impl App {
     }
 
     fn get(&self, mode: usize, slot: &str) -> String {
+        if slot == HOTKEY {
+            return self.auto.hotkeys.get(&self.profile).cloned().unwrap_or_default();
+        }
         let m = &self.cfg.modes[mode];
         if slot == "on_enter" { m.on_enter.clone() } else { m.keys.get(slot).cloned().unwrap_or_default() }
     }
 
     fn set(&mut self, mode: usize, slot: &str, value: String) {
+        if slot == HOTKEY {
+            return self.set_hotkey(value);
+        }
         let m = &mut self.cfg.modes[mode];
         if slot == "on_enter" {
             m.on_enter = value;
-        } else if value.is_empty() {
-            m.keys.remove(slot);
         } else {
-            m.keys.insert(slot.to_string(), value);
+            m.labels.remove(slot); // yeni tus: eski isim artik dogru olmayabilir
+            if value.is_empty() {
+                m.keys.remove(slot);
+            } else {
+                m.keys.insert(slot.to_string(), value);
+            }
         }
         self.dirty = true;
+    }
+
+    /// Etkin profilin genel kisayolu; hemen dosyaya yazilir, tepsi kaydeder.
+    fn set_hotkey(&mut self, value: String) {
+        if !value.is_empty() && crate::auto::hotkey_parts(&value).is_none() {
+            self.status = format!("{} ({})", self.t().hotkey_bad, value.to_uppercase());
+            return;
+        }
+        let mut auto = crate::auto::AutoProfiles::load(); // tepsi de yazmis olabilir (otomatik profil tiki)
+        if value.is_empty() {
+            auto.hotkeys.remove(&self.profile);
+        } else {
+            auto.hotkeys.insert(self.profile.clone(), value);
+        }
+        match auto.save() {
+            Ok(()) => self.auto = auto,
+            Err(e) => self.status = format!("{}: {e}", self.t().save_failed),
+        }
+    }
+
+    /// Profil DPI kademesi: profil dosyasina (ve etkinse calisma kopyasina) hemen yazilir; surucu uygular.
+    fn apply_dpi(&mut self, d: Option<u32>) {
+        self.cfg.dpi = d;
+        let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
+        disk.dpi = d;
+        if let Err(e) = self.profiles.save(&self.profile, &disk) {
+            self.status = format!("{}: {e}", self.t().save_failed);
+        }
     }
 
     fn start_capture(&mut self, mode: usize, slot: &str, title: String) {
@@ -540,7 +704,7 @@ impl App {
 
     fn save(&mut self) {
         let t = self.t();
-        match self.cfg.save(&config::config_path()) {
+        match self.profiles.save(&self.profile, &self.cfg) {
             Ok(()) => {
                 self.dirty = false;
                 self.status = (if sys::driver_running() { t.saved_running } else { t.saved_stopped }).into();
@@ -549,16 +713,52 @@ impl App {
         }
     }
 
-    fn load(&mut self, r: Result<Config, String>, what: &str) {
-        let t = self.t();
-        match r {
+    /// Profile gecer: pencerede kaydedilmemis degisiklik varsa once eski profile kaydedilir.
+    fn switch_profile(&mut self, name: &str) {
+        if self.dirty {
+            self.save();
+            if self.dirty {
+                return; // kaydedilemedi: durum satirinda hata yaziyor
+            }
+        }
+        match self.profiles.activate(name) {
             Ok(c) => {
                 self.cfg = c;
-                self.tab = 0;
-                self.dirty = true;
-                self.status = format!("{what} {}", t.loaded);
+                self.profile = name.to_string();
+                self.active_seen = self.profile.clone();
+                self.status = format!("{}: {name}", self.t().profile_switched);
             }
-            Err(e) => self.status = format!("{what} {}: {e}", t.unreadable),
+            Err(e) => self.status = format!("{name} {}: {e}", self.t().unreadable),
+        }
+    }
+
+    /// .pr0 / .json dosyasini yeni profil olarak ekleyip ona gecer.
+    fn import_profile(&mut self, file: &std::path::Path) {
+        match self.profiles.import(file) {
+            Ok(name) => {
+                self.switch_profile(&name);
+                self.status = format!("{}: {name}", self.t().profile_added);
+            }
+            Err(e) => self.status = format!("{} {}: {e}", file.display(), self.t().unreadable),
+        }
+    }
+
+    /// Profil adi kutusunun "Tamam"i: yeni bos profil ya da penceredeki ayarin kopyasi.
+    fn create_profile(&mut self, wanted: &str, empty: bool) {
+        if empty && self.dirty {
+            self.save(); // yeni bos profile gecmeden once eldeki degisiklikler kaybolmasin
+            if self.dirty {
+                return;
+            }
+        }
+        let cfg = if empty { Config::default() } else { self.cfg.clone() };
+        match self.profiles.create(wanted, &cfg) {
+            Ok(name) => {
+                self.dirty = false; // degisiklikler yeni profilde; eskisi oldugu gibi kalir
+                self.switch_profile(&name);
+                self.status = format!("{}: {name}", self.t().profile_added);
+            }
+            Err(e) => self.status = format!("{}: {e}", self.t().save_failed),
         }
     }
 
@@ -579,7 +779,14 @@ impl App {
         } else if self.shared.is_none() {
             self.shared = crate::shared::Shared::open();
         }
+        let before = self.live.1;
         self.live = self.shared.as_ref().map_or((0, None), |s| s.get());
+        // farede mod degisince o modun sekmesi acilsin; yalniz degisim aninda, elle sekme secmek serbest kalsin
+        if let Some(m) = self.live.1.filter(|&m| Some(m) != before && m < self.cfg.modes.len()) {
+            if self.capture.is_none() {
+                self.tab = m;
+            }
+        }
         let d = self.shared.as_ref().and_then(|s| s.dpi());
         self.dpi = d.map(|(l, _)| l);
         self.dpi_synced = d.is_some_and(|(_, s)| s);
@@ -645,7 +852,7 @@ impl App {
 
     fn empty_text(&self, btn: u32) -> &'static str {
         let t = self.t();
-        match btn { 3 => t.normal_middle, 4 => t.normal_back, 5 => t.normal_forward, _ => t.empty }
+        match btn { 3 => t.normal_middle, 4 => t.normal_back, 5 => t.normal_forward, 23 | 24 => t.normal_scroll, 19 => t.next_profile, _ => t.empty }
     }
 
     // ---------- pencere: ust cubuk (surukle, dil, pencere tuslari) ----------
@@ -757,7 +964,7 @@ impl App {
             if !running {
                 ui.label(egui::RichText::new(t.driver_off).color(DANGER));
                 if button(ui, t.start_driver, Kind::Normal).clicked() {
-                    sys::spawn_self(None);
+                    sys::start_driver();
                 }
             } else if self.live.1.is_none() {
                 ui.label(egui::RichText::new(t.move_mouse).color(MUTED));
@@ -860,8 +1067,8 @@ impl App {
         p.text(pos2(tb.left() + 10.0, mid), Align2::LEFT_CENTER, "SIDE ELEV.", tiny.clone(), DRAW_TEXT);
         p.text(pos2(c1 + 10.0, mid), Align2::LEFT_CENTER, "SCALE NTS", tiny.clone(), DRAW_TEXT);
         p.text(pos2(c2 + 10.0, mid), Align2::LEFT_CENTER, "SHEET 1/1", tiny.clone(), DRAW_TEXT);
-        let mode = format!("PROFILE  ·  {}", self.mode_name(self.tab).to_uppercase());
-        p.text(pos2(tb.left() + 10.0, (r2 + tb.bottom()) / 2.0), Align2::LEFT_CENTER, mode, tiny, PRIMARY);
+        let mode = format!("{}  ·  {}", self.profile.to_uppercase(), self.mode_name(self.tab).to_uppercase());
+        p.text(pos2(tb.left() + 10.0, (r2 + tb.bottom()) / 2.0), Align2::LEFT_CENTER, mode, bold(12.0), PRIMARY);
     }
 
     // ---------- orta alan: etiket kartlari + cizim karti ----------
@@ -888,6 +1095,16 @@ impl App {
             painter.image(tex.id(), img, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         }
         let to_screen = |p: [f32; 2]| pos2(img.left() + p[0] * scale, img.top() + p[1] * scale);
+        {
+            // resimde gorunmeyen sag yan tus: cizimin disinda, sag tusun yaninda kucuk bir tus
+            let ([cx, cy], [ux, uy]) = SIDE_BTN;
+            let (l, w) = (55.0, 14.0);
+            let at = |a: f32, b: f32| to_screen([cx + ux * a - uy * b, cy + uy * a + ux * b]);
+            let pts = vec![at(-l, -w), at(l, -w), at(l, w), at(-l, w)];
+            let ink = Color32::from_rgb(170, 225, 255);
+            painter.add(egui::Shape::convex_polygon(pts, ink.gamma_multiply(0.12), egui::Stroke::new(1.5, ink)));
+            painter.text(at(-l, -w - 14.0), egui::Align2::LEFT_BOTTOM, "R SIDE", egui::FontId::monospace(13.0), ink.gamma_multiply(0.8));
+        }
 
         // etiket kartlari (arcadium .mapping-row)
         let mode = self.tab;
@@ -924,7 +1141,15 @@ impl App {
                 // alt satir: atanmis kisayol
                 let v = self.get(mode, &btn.to_string());
                 let (val, col) = if v.is_empty() { (self.empty_text(btn).to_string(), Color32::from_gray(0x66)) } else { (v.to_uppercase(), PRIMARY) };
-                painter.text(rect.left_bottom() + vec2(12.0, -9.0), Align2::LEFT_BOTTOM, val, FontId::monospace(13.0), col);
+                match self.cfg.modes[mode].labels.get(&btn.to_string()).filter(|_| !v.is_empty()) {
+                    Some(l) => {
+                        painter.text(rect.left_bottom() + vec2(12.0, -9.0), Align2::LEFT_BOTTOM, l, FontId::proportional(13.5), PRIMARY);
+                        painter.text(rect.right_bottom() + vec2(-12.0, -9.0), Align2::RIGHT_BOTTOM, val, FontId::monospace(12.0), MUTED);
+                    }
+                    None => {
+                        painter.text(rect.left_bottom() + vec2(12.0, -9.0), Align2::LEFT_BOTTOM, val, FontId::monospace(13.0), col);
+                    }
+                }
 
                 let edge = if left { rect.right_center() } else { rect.left_center() };
                 let elbow = pos2(if left { edge.x + 14.0 } else { edge.x - 14.0 }, edge.y);
@@ -1074,10 +1299,9 @@ impl App {
     /// tus degisiklikleri varsa onlara dokunmaz; surucu dosya degisince yeni hizi kendisi alir.
     fn apply_speed(&mut self, v: f32) {
         self.cfg.sensitivity = v;
-        let path = config::config_path();
-        let mut disk = Config::load(&path).unwrap_or_else(|_| self.cfg.clone());
+        let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
         disk.sensitivity = v;
-        match disk.save(&path) {
+        match self.profiles.save(&self.profile, &disk) {
             Ok(()) => crate::driver::log(&format!("hiz uygulandi: {v:.2}")),
             Err(e) => {
                 crate::driver::log(&format!("hiz yazilamadi: {e}"));
@@ -1134,17 +1358,18 @@ impl App {
         let mut lang_pick = None;
         let mut flip_autostart = false;
         section(ui, t.sec_general, |ui| {
-            row(ui, t.language, None, 110.0, |ui| {
-                for l in [Lang::En, Lang::Tr] {
-                    let on = self.lang == l;
-                    let (r, resp) = ui.allocate_exact_size(vec2(48.0, 28.0), Sense::click());
-                    let hov = resp.hovered();
-                    ui.painter().rect(r, 4.0, if on { PRIMARY } else if hov { Color32::from_white_alpha(20) } else { Color32::TRANSPARENT }, Stroke::new(1.0, if on { PRIMARY } else { BORDER }));
-                    ui.painter().text(r.center(), Align2::CENTER_CENTER, if l == Lang::Tr { "TR" } else { "EN" }, bold(12.5), if on { Color32::BLACK } else { MUTED });
-                    if resp.on_hover_cursor(CursorIcon::PointingHand).clicked() && !on {
-                        lang_pick = Some(l);
-                    }
-                }
+            row(ui, t.language, None, 160.0, |ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                egui::ComboBox::from_id_salt("lang")
+                    .width(150.0)
+                    .selected_text(egui::RichText::new(self.lang.native()).font(bold(14.0)).color(PRIMARY))
+                    .show_ui(ui, |ui| {
+                        for l in Lang::ALL {
+                            if ui.selectable_label(self.lang == l, egui::RichText::new(l.native()).size(14.0)).clicked() && self.lang != l {
+                                lang_pick = Some(l);
+                            }
+                        }
+                    });
             });
             divider(ui);
             row(ui, t.start_with_windows, Some(t.start_hint), 60.0, |ui| {
@@ -1154,6 +1379,7 @@ impl App {
         if let Some(l) = lang_pick {
             self.lang = l;
             i18n::save(l);
+            load_fonts(ctx, l); // Cince/Japonca icin yazi tipi sirasi degisir
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(l.t().window_title.into()));
         }
         if flip_autostart {
@@ -1166,6 +1392,7 @@ impl App {
         // ---- fare: imlec hizi (aninda uygulanir)
         let mut speed = self.cfg.sensitivity;
         let mut commit = false;
+        let mut dpi_pick: Option<Option<u32>> = None;
         section(ui, t.sec_mouse, |ui| {
             if !self.dpi_synced && self.dpi.is_some() {
                 ui.label(egui::RichText::new(t.dpi_unsynced).size(13.0).color(WARN));
@@ -1176,6 +1403,18 @@ impl App {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
                     self.dpi_meter(ui, true, vec2(40.0, 26.0));
+                });
+            });
+            divider(ui);
+            row(ui, t.profile_dpi, Some(t.profile_dpi_hint), 170.0, |ui| {
+                use crate::shared::DPI_LEVELS;
+                let text = |d: Option<u32>| d.map_or(t.dpi_keep.to_string(), |l| format!("{}/{DPI_LEVELS}", l + 1));
+                egui::ComboBox::from_id_salt("profile_dpi").width(160.0).selected_text(text(self.cfg.dpi)).show_ui(ui, |ui| {
+                    for d in std::iter::once(None).chain((0..DPI_LEVELS).map(Some)) {
+                        if ui.selectable_label(self.cfg.dpi == d, text(d)).clicked() && self.cfg.dpi != d {
+                            dpi_pick = Some(d);
+                        }
+                    }
                 });
             });
             divider(ui);
@@ -1198,6 +1437,9 @@ impl App {
             ui.add_space(4.0);
             ui.add(egui::Label::new(egui::RichText::new(t.speed_hint).size(12.0).color(MUTED)).wrap());
         });
+        if let Some(d) = dpi_pick {
+            self.apply_dpi(d);
+        }
         if commit {
             // oynatma 150 ms durunca diske yazilir (update() -> flush_speed); her karede yazilmaz
             self.cfg.sensitivity = speed;
@@ -1205,21 +1447,64 @@ impl App {
         }
 
         // ---- profil
+        let names = self.profiles.list();
+        let mut pick: Option<String> = None;
+        let mut import: Option<std::path::PathBuf> = None;
+        let (mut new_empty, mut save_as, mut delete, mut edit_ok, mut edit_cancel) = (false, false, false, false, false);
+        let (mut set_hotkey, mut clear_hotkey) = (false, false);
+        let hotkey = self.get(0, HOTKEY);
         section(ui, t.sec_profile, |ui| {
             ui.label(egui::RichText::new(t.profile_hint).size(12.5).color(MUTED));
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                if button(ui, t.open_pr0, Kind::Normal).clicked() {
-                    if let Some(p) = rfd::FileDialog::new().add_filter(t.profile_filter, &["pr0"]).pick_file() {
-                        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        self.load(pr0::load(&p), &name);
+                ui.spacing_mut().interact_size.y = 32.0; // liste kutusu dugmelerle ayni boyda ve hizada olsun
+                egui::ComboBox::from_id_salt("profile")
+                    .width(200.0)
+                    .height(320.0)
+                    .selected_text(egui::RichText::new(&self.profile).font(bold(14.0)).color(PRIMARY))
+                    .show_ui(ui, |ui| {
+                        for n in &names {
+                            if ui.selectable_label(*n == self.profile, egui::RichText::new(n).size(14.0)).clicked() && *n != self.profile {
+                                pick = Some(n.clone());
+                            }
+                        }
+                    });
+                ui.add_space(8.0);
+                new_empty = button(ui, t.new_profile, Kind::Normal).clicked();
+                save_as = button(ui, t.save_as, Kind::Normal).clicked();
+                ui.add_enabled_ui(names.len() > 1, |ui| delete = button(ui, t.delete, Kind::Normal).clicked());
+            });
+            ui.add_space(14.0);
+            // diger ayar satirlari gibi: solda ad + aciklama, sagda (sagdan sola) dugmeler ve o anki kisayol
+            row(ui, t.hotkey, Some(t.hotkey_hint), 300.0, |ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                ui.add_enabled_ui(!hotkey.is_empty(), |ui| clear_hotkey = button(ui, t.clear, Kind::Normal).clicked());
+                set_hotkey = button(ui, t.set_key, Kind::Normal).clicked();
+                ui.add_space(6.0);
+                let (text, col) = if hotkey.is_empty() { (t.hotkey_none.to_string(), MUTED) } else { (hotkey.to_uppercase(), PRIMARY) };
+                ui.label(egui::RichText::new(text).font(bold(14.0)).color(col));
+            });
+            if let Some((name, _, focus)) = &mut self.name_edit {
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(t.profile_name).size(13.0).color(MUTED));
+                    let r = ui.add(egui::TextEdit::singleline(name).desired_width(240.0).font(FontId::proportional(14.0)));
+                    if std::mem::take(focus) {
+                        r.request_focus();
                     }
+                    let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    edit_ok = button(ui, t.ok, Kind::Primary).clicked() || enter;
+                    edit_cancel = button(ui, t.cancel, Kind::Normal).clicked();
+                });
+            }
+            ui.add_space(10.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.y = 8.0;
+                if button(ui, t.open_pr0, Kind::Normal).clicked() {
+                    import = rfd::FileDialog::new().add_filter(t.profile_filter, &["pr0"]).pick_file();
                 }
                 if button(ui, t.import, Kind::Normal).clicked() {
-                    if let Some(p) = rfd::FileDialog::new().add_filter(t.config_filter, &["json"]).pick_file() {
-                        let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        self.load(Config::load(&p), &name);
-                    }
+                    import = rfd::FileDialog::new().add_filter(t.config_filter, &["json"]).pick_file();
                 }
                 if button(ui, t.export, Kind::Normal).clicked() {
                     if let Some(p) = rfd::FileDialog::new().add_filter(t.config_filter, &["json"]).set_file_name("mmo7_profile.json").save_file() {
@@ -1229,34 +1514,186 @@ impl App {
                         };
                     }
                 }
+                if button(ui, t.open_folder, Kind::Normal).clicked() {
+                    sys::open(&self.profiles.dir());
+                }
             });
         });
+        if set_hotkey {
+            let title = format!("{} · {}", t.hotkey, self.profile);
+            self.start_capture(0, HOTKEY, title);
+        }
+        if clear_hotkey {
+            self.set_hotkey(String::new());
+        }
+        if let Some(n) = pick {
+            self.switch_profile(&n);
+        }
+        if let Some(p) = import {
+            self.import_profile(&p);
+        }
+        if new_empty {
+            self.name_edit = Some((String::new(), true, true));
+        } else if save_as {
+            self.name_edit = Some((self.profile.clone(), false, true)); // ayni ad: sonuna (2) eklenir
+        }
+        if edit_ok {
+            if let Some((name, empty, _)) = self.name_edit.take() {
+                self.create_profile(&name, empty);
+            }
+        } else if edit_cancel {
+            self.name_edit = None;
+        }
+        if delete {
+            let sure = rfd::MessageDialog::new()
+                .set_title(t.delete)
+                .set_description(t.delete_question.replace("{}", &self.profile))
+                .set_buttons(rfd::MessageButtons::YesNo)
+                .show()
+                == rfd::MessageDialogResult::Yes;
+            if sure {
+                match self.profiles.delete(&self.profile) {
+                    Ok(_) => {
+                        let gone = std::mem::take(&mut self.profile);
+                        // ona bagli otomatik kurallar ve kisayol kalmasin (yoksa tepsi bosuna dener, kisayol
+                        // tusu yakalamaya devam eder, ayni adla acilan yeni profil bunlari devralir)
+                        let mut auto = crate::auto::AutoProfiles::load();
+                        if auto.forget_profile(&gone) {
+                            match auto.save() {
+                                Ok(()) => self.auto = auto,
+                                Err(e) => crate::driver::log(&format!("otomatik kurallar yazilamadi: {e}")),
+                            }
+                        }
+                        self.profile = self.profiles.active();
+                        self.active_seen = self.profile.clone();
+                        self.cfg = self.profiles.load(&self.profile).unwrap_or_default();
+                        self.dirty = false;
+                        self.status = format!("{}: {gone}", t.profile_deleted);
+                    }
+                    Err(e) => self.status = format!("{}: {e}", t.save_failed),
+                }
+            }
+        }
+
+        // ---- otomatik profil: program -> profil (+ istege bagli mod). Degisiklik hemen dosyaya yazilir.
+        let mut auto = self.auto.clone();
+        let mut add_exe = false;
+        let mode_count = self.cfg.modes.len();
+        section(ui, t.sec_auto, |ui| {
+            ui.spacing_mut().interact_size.y = 32.0;
+            row(ui, t.auto_enable, Some(t.auto_hint), 44.0, |ui| {
+                if toggle(ui, auto.enabled).clicked() {
+                    auto.enabled = !auto.enabled;
+                }
+            });
+            ui.add_space(14.0);
+            row(ui, t.auto_other, Some(t.auto_other_hint), 180.0, |ui| {
+                let shown = if auto.default_profile.is_empty() { t.auto_keep.to_string() } else { auto.default_profile.clone() };
+                egui::ComboBox::from_id_salt("auto_default").width(170.0).selected_text(shown).show_ui(ui, |ui| {
+                    if ui.selectable_label(auto.default_profile.is_empty(), t.auto_keep).clicked() {
+                        auto.default_profile.clear();
+                    }
+                    for n in &names {
+                        if ui.selectable_label(*n == auto.default_profile, n).clicked() {
+                            auto.default_profile = n.clone();
+                        }
+                    }
+                });
+            });
+            ui.add_space(14.0);
+            if auto.rules.is_empty() {
+                ui.label(egui::RichText::new(t.auto_empty).size(12.5).color(MUTED));
+            }
+            let mut remove = None;
+            for (i, r) in auto.rules.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.set_min_height(34.0);
+                    ui.label(egui::RichText::new(&r.exe).font(FontId::monospace(13.0)).color(PRIMARY));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if button(ui, t.delete, Kind::Normal).clicked() {
+                            remove = Some(i);
+                        }
+                        let mode_text = |m: Option<usize>| m.map_or(t.mouse_mode.to_string(), |m| format!("{} {}", t.mode_word, m + 1));
+                        egui::ComboBox::from_id_salt(("auto_mode", i)).width(110.0).selected_text(mode_text(r.mode)).show_ui(ui, |ui| {
+                            for m in std::iter::once(None).chain((0..mode_count).map(Some)) {
+                                if ui.selectable_label(r.mode == m, mode_text(m)).clicked() {
+                                    r.mode = m;
+                                }
+                            }
+                        });
+                        egui::ComboBox::from_id_salt(("auto_profile", i)).width(130.0).selected_text(&r.profile).show_ui(ui, |ui| {
+                            for n in &names {
+                                if ui.selectable_label(*n == r.profile, n).clicked() {
+                                    r.profile = n.clone();
+                                }
+                            }
+                        });
+                    });
+                });
+            }
+            if let Some(i) = remove {
+                auto.rules.remove(i);
+            }
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                add_exe = button(ui, t.auto_add, Kind::Normal).clicked();
+                if button(ui, t.add_presets, Kind::Normal).clicked() {
+                    self.presets_open = true;
+                }
+            });
+        });
+        if add_exe {
+            if let Some(p) = rfd::FileDialog::new().add_filter(t.exe_filter, &["exe"]).pick_file() {
+                let exe = p.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+                if !exe.is_empty() && !auto.rules.iter().any(|r| r.exe.eq_ignore_ascii_case(&exe)) {
+                    // ilk kural: diger programlarda donulecek profil, o an kullanilan profil olsun
+                    if auto.rules.is_empty() && auto.default_profile.is_empty() {
+                        auto.default_profile = self.profiles.active();
+                    }
+                    auto.rules.push(crate::auto::Rule { exe, profile: self.profile.clone(), mode: None });
+                }
+            }
+        }
+        if auto != self.auto {
+            if let Err(e) = auto.save() {
+                self.status = format!("{}: {e}", t.save_failed);
+            }
+            self.auto = auto;
+        }
 
         // ---- surucu: durum + onarim
         use crate::installer::State;
         let (msg, col) = match self.drv_state {
-            _ if self.install.is_some() => (t.installing, WARN),
+            _ if self.install.is_some() => (if self.removing { t.removing } else { t.installing }, WARN),
             State::Ready => (t.drv_ready, PRIMARY),
             State::NeedsSetup => (t.drv_needs, WARN),
             State::Missing => (t.drv_missing, DANGER),
         };
         let mut reinstall = false;
+        let mut remove = false;
         section(ui, t.sec_driver, |ui| {
+            // ustte durum yazisi (tam genislik, sarar), altta dugmeler: dar panelde yazi dugme altinda kalmasin
             ui.horizontal(|ui| {
-                ui.set_min_height(32.0); // dugme yuksekligi: yazi ve nokta dikeyde ortalansin
-                let (d, _) = ui.allocate_exact_size(vec2(10.0, 32.0), Sense::hover());
+                let (d, _) = ui.allocate_exact_size(vec2(10.0, 18.0), Sense::hover());
                 ui.painter().circle_filled(d.center(), 4.0, col);
-                ui.label(egui::RichText::new(msg).size(13.5).color(col));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.add_enabled_ui(self.drv_state != State::Missing && self.install.is_none(), |ui| {
-                        let label = if self.drv_state == State::Ready { t.reinstall } else { t.auto_install };
-                        reinstall = button(ui, label, Kind::Normal).clicked();
-                    });
+                ui.add(egui::Label::new(egui::RichText::new(msg).size(13.5).color(col)).wrap());
+            });
+            ui.add_space(12.0);
+            ui.add_enabled_ui(self.drv_state != State::Missing && self.install.is_none(), |ui| {
+                ui.horizontal(|ui| {
+                    let label = if self.drv_state == State::Ready { t.reinstall } else { t.auto_install };
+                    reinstall = button(ui, label, Kind::Normal).clicked();
+                    if self.drv_state == State::Ready {
+                        ui.add_space(8.0);
+                        remove = button(ui, t.remove_winusb, Kind::Normal).clicked();
+                    }
                 });
             });
         });
         if reinstall {
             self.start_install();
+        } else if remove {
+            self.start_driver_job(true);
         }
 
         // ---- hakkinda
@@ -1296,9 +1733,14 @@ impl App {
         }
         let t = self.t();
         let (title, current) = (cap.title.clone(), self.get(cap.mode, &cap.slot));
-        let (mut cancel, mut clear) = (false, false);
+        let (mut cancel, mut clear, mut name) = (false, false, false);
+        let is_btn = cap.slot.parse::<u32>().is_ok();
+        let actions = if is_btn { crate::presets::actions(&self.profile) } else { &[][..] };
+        let mut picked: Option<(&str, &str)> = None;
+        let mut special: Option<String> = None;
         let pulse = (ctx.input(|i| i.time) * 3.0).sin() as f32 * 0.5 + 0.5;
-        Self::modal(ctx, "capture", vec2(440.0, 250.0), |ui| {
+        let height = if actions.is_empty() { 300.0 } else { 350.0 };
+        Self::modal(ctx, "capture", vec2(460.0, height), |ui| {
             ui.label(egui::RichText::new(t.assign_key.to_uppercase()).font(bold(12.0)).color(PRIMARY));
             ui.add_space(4.0);
             ui.label(egui::RichText::new(title).font(bold(20.0)).color(Color32::WHITE));
@@ -1312,20 +1754,146 @@ impl App {
             if !current.is_empty() {
                 ui.label(egui::RichText::new(format!("{}: {}", t.current, current.to_uppercase())).monospace().color(PRIMARY));
             }
+            if !actions.is_empty() {
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().interact_size.y = 32.0;
+                    ui.add_space((ui.available_width() - 330.0).max(0.0) / 2.0);
+                    ui.label(egui::RichText::new(t.game_action).color(MUTED));
+                    egui::ComboBox::from_id_salt("action").selected_text(t.pick_action).width(230.0).height(320.0).show_ui(ui, |ui| {
+                        for &(label, key) in actions {
+                            let label = self.lang.action(label);
+                            if ui.selectable_label(false, format!("{label}   {}", key.to_uppercase())).clicked() {
+                                picked = Some((label, key));
+                            }
+                        }
+                    });
+                });
+            }
+            // klavyede olmayan tuslar (F13-F24): yakalanamaz, listeden secilir
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                ui.add_space((ui.available_width() - 330.0).max(0.0) / 2.0);
+                ui.label(egui::RichText::new(t.special_key).color(MUTED));
+                egui::ComboBox::from_id_salt("special").selected_text(t.pick_action).width(230.0).height(320.0).show_ui(ui, |ui| {
+                    for n in 13..=24 {
+                        if ui.selectable_label(false, format!("F{n}")).clicked() {
+                            special = Some(format!("f{n}"));
+                        }
+                    }
+                });
+            });
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 200.0).max(0.0) / 2.0);
+                ui.add_space((ui.available_width() - 310.0).max(0.0) / 2.0);
                 cancel = button(ui, t.cancel, Kind::Normal).clicked();
-                ui.add_enabled_ui(!current.is_empty(), |ui| clear = button(ui, t.clear, Kind::Normal).clicked());
+                ui.add_enabled_ui(!current.is_empty(), |ui| {
+                    clear = button(ui, t.clear, Kind::Normal).clicked();
+                    if is_btn {
+                        name = button(ui, t.name_btn, Kind::Normal).clicked();
+                    }
+                });
             });
         });
-        if cancel || clear {
+        if cancel || clear || name || picked.is_some() || special.is_some() {
             let (mode, slot) = (cap.mode, cap.slot.clone());
-            self.capture = None;
+            self.capture = None; // pencere prosedurunu geri koyar: isim kutusuna yazilabilsin
             if clear {
                 self.set(mode, &slot, String::new());
             }
+            if let Some(k) = special {
+                self.set(mode, &slot, k);
+            }
+            if let Some((label, key)) = picked {
+                self.set(mode, &slot, key.to_string());
+                self.cfg.modes[mode].labels.insert(slot.clone(), label.to_string());
+            }
+            if name {
+                let old = self.cfg.modes[mode].labels.get(&slot).cloned().unwrap_or_default();
+                self.label_edit = Some((mode, slot, old));
+            }
         }
+    }
+
+    fn label_modal(&mut self, ctx: &egui::Context) {
+        let Some((mode, slot, mut text)) = self.label_edit.take() else { return };
+        let t = self.t();
+        let title = format!("{} · {}", self.mode_name(mode), self.lang.button(slot.parse().unwrap_or(0)));
+        let (mut ok, mut cancel) = (false, false);
+        Self::modal(ctx, "label", vec2(460.0, 250.0), |ui| {
+            ui.label(egui::RichText::new(t.button_name.to_uppercase()).font(bold(12.0)).color(PRIMARY));
+            ui.add_space(4.0);
+            ui.label(egui::RichText::new(title).font(bold(20.0)).color(Color32::WHITE));
+            ui.add_space(14.0);
+            let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(300.0).char_limit(24).font(FontId::proportional(15.0)));
+            r.request_focus();
+            ok = ui.input(|i| i.key_pressed(egui::Key::Enter));
+            cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
+            ui.add_space(8.0);
+            ui.label(egui::RichText::new(t.name_hint).size(12.5).color(MUTED));
+            ui.add_space(14.0);
+            ui.horizontal(|ui| {
+                ui.add_space((ui.available_width() - 180.0).max(0.0) / 2.0);
+                ok |= button(ui, t.ok, Kind::Primary).clicked();
+                cancel |= button(ui, t.cancel, Kind::Normal).clicked();
+            });
+        });
+        if ok {
+            let labels = &mut self.cfg.modes[mode].labels;
+            match text.trim() {
+                "" => labels.remove(&slot),
+                s => labels.insert(slot, s.to_string()),
+            };
+            self.dirty = true;
+        } else if !cancel {
+            self.label_edit = Some((mode, slot, text));
+        }
+    }
+
+    fn presets_modal(&mut self, ctx: &egui::Context) {
+        if !self.presets_open {
+            return;
+        }
+        let t = self.t();
+        let mut auto = self.auto.clone();
+        let (mut close, mut changed) = (false, None);
+        Self::modal(ctx, "presets", vec2(560.0, 600.0), |ui| {
+            ui.label(egui::RichText::new(t.add_presets.trim_end_matches('…').to_uppercase()).font(bold(14.0)).color(PRIMARY));
+            ui.add_space(6.0);
+            ui.label(egui::RichText::new(t.presets_hint).size(13.0).color(MUTED));
+            ui.add_space(12.0);
+            egui::ScrollArea::vertical().max_height(410.0).show(ui, |ui| {
+                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                    for (name, exes) in crate::presets::names() {
+                        let mut on = crate::presets::is_enabled(&auto, name);
+                        ui.horizontal(|ui| {
+                            if ui.checkbox(&mut on, egui::RichText::new(name).size(14.5)).changed() {
+                                changed = Some((name, on));
+                            }
+                            ui.add(egui::Label::new(egui::RichText::new(exes.join(", ")).monospace().size(11.0).color(Color32::from_gray(0x77))).truncate());
+                        });
+                        ui.add_space(4.0);
+                    }
+                });
+            });
+            ui.add_space(14.0);
+            close = button(ui, t.close, Kind::Primary).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape));
+        });
+        if let Some((name, on)) = changed {
+            match crate::presets::set_enabled(&self.profiles, &mut auto, name, on) {
+                Ok(kept) if !kept.is_empty() => self.status = format!("{}: {}", t.preset_kept, kept.join(", ")),
+                Ok(_) => {}
+                Err(e) => self.status = format!("{}: {e}", t.save_failed),
+            }
+        }
+        if auto != self.auto {
+            if let Err(e) = auto.save() {
+                self.status = format!("{}: {e}", t.save_failed);
+            }
+            self.auto = auto;
+        }
+        self.presets_open = !close;
     }
 
     fn close_modal(&mut self, ctx: &egui::Context) {
@@ -1408,7 +1976,7 @@ impl eframe::App for App {
         self.poll_live(running);
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
         self.tab = self.tab.min(self.cfg.modes.len() - 1);
-        let blocked = self.capture.is_some() || self.confirm_close || self.settings_open;
+        let blocked = self.capture.is_some() || self.confirm_close || self.settings_open || self.label_edit.is_some();
 
         egui::TopBottomPanel::top("title").exact_height(60.0).frame(egui::Frame::none().fill(BAR)).show(ctx, |ui| {
             ui.add_enabled_ui(!blocked, |ui| self.title_bar(ui, ctx));
@@ -1432,6 +2000,8 @@ impl eframe::App for App {
         self.settings_panel(ctx);
         self.flush_speed(ctx);
         self.capture_modal(ctx);
+        self.label_modal(ctx);
+        self.presets_modal(ctx);
         self.close_modal(ctx);
 
         // pencere kenarligi + kenardan boyutlandirma
@@ -1444,6 +2014,10 @@ impl eframe::App for App {
 }
 
 pub fn run() -> Result<(), String> {
+    let Some(_lock) = sys::take_settings_lock() else {
+        sys::bring_to_front(&Lang::ALL.map(|l| l.t().window_title));
+        return Ok(());
+    };
     let (rgba, w, h) = sys::icon_rgba();
     let title = i18n::load().t().window_title;
     let options = eframe::NativeOptions {

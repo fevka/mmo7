@@ -13,6 +13,9 @@ pub struct Mode {
     /// fare tus numarasi ("6") -> kombinasyon ("ctrl+alt+num1")
     #[serde(default)]
     pub keys: BTreeMap<String, String>,
+    /// fare tus numarasi -> kullanicinin tusa verdigi isim ("Harita"); yalniz ayar penceresinde gosterilir
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub labels: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -24,7 +27,18 @@ pub struct Config {
     /// Imlec hizi carpani (1.0 = farenin kendi hizi). Farenin DPI tusuyla birlikte calisir.
     #[serde(default = "one")]
     pub sensitivity: f32,
+    /// Yalniz calisma kopyasinda: hangi profilin kopyasi oldugu. Ad ile icerik tek dosyada, tek seferde
+    /// yazilir; ayri dosyada tutulsa iki yazma arasinda birbirini tutmayabilirdi.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub profile: String,
+    /// Bu profile gecilince farenin DPI kademesi (0 tabanli); None: kademeye dokunulmaz
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dpi: Option<u32>,
 }
+
+/// Tekerlek yukari/asagi icin sanal tus numaralari (fare 22 tus bildirir; bunlar ayarda tus gibi atanir)
+pub const WHEEL_UP: u32 = 23;
+pub const WHEEL_DOWN: u32 = 24;
 
 fn one() -> f32 {
     1.0
@@ -38,9 +52,11 @@ impl Default for Config {
         Config {
             mode_bits: vec![16, 17, 18],
             modes: (1..=3)
-                .map(|i| Mode { name: format!("Mode {i}"), on_enter: String::new(), keys: BTreeMap::new() })
+                .map(|i| Mode { name: format!("Mode {i}"), on_enter: String::new(), keys: BTreeMap::new(), labels: BTreeMap::new() })
                 .collect(),
             sensitivity: 1.0,
+            profile: String::new(),
+            dpi: None,
         }
     }
 }
@@ -97,6 +113,9 @@ impl Config {
         if !(SENS_MIN..=SENS_MAX).contains(&self.sensitivity) {
             return Err(format!("hiz {} ile {} arasinda olmali", SENS_MIN, SENS_MAX));
         }
+        if self.dpi.is_some_and(|l| l >= crate::shared::DPI_LEVELS) {
+            return Err(format!("DPI kademesi 1 ile {} arasinda olmali", crate::shared::DPI_LEVELS));
+        }
         for m in &self.modes {
             combo_scans(&m.on_enter).map_err(|e| format!("{}: {e}", m.name))?;
             for (b, k) in &m.keys {
@@ -120,7 +139,10 @@ impl Config {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        let tmp = path.with_extension("json.tmp");
+        // surece ve ana ozel ad: ayar penceresi ile tepsi ayni anda yazarsa biri digerinin gecici dosyasini
+        // tasiyip yarim birakmasin; yerine koyma (rename) tek adimdir, son yazan kazanir
+        let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let tmp = path.with_extension(format!("json.{}.{nanos}.tmp", std::process::id()));
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
         std::fs::rename(&tmp, path).map_err(|e| e.to_string())
@@ -139,6 +161,26 @@ pub fn config_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parallel_saves_do_not_collide() {
+        let path = std::env::temp_dir().join(format!("mmo7_parallel_{}.json", std::process::id()));
+        let writers: Vec<_> = (0..4)
+            .map(|i| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    let mut c = Config::default();
+                    c.modes[0].on_enter = format!("f{}", i + 1);
+                    (0..50).try_for_each(|_| c.save(&path))
+                })
+            })
+            .collect();
+        for w in writers {
+            w.join().unwrap().unwrap(); // ayni gecici dosya adi olsaydi rename "dosya yok" ile duserdi
+        }
+        assert!(Config::load(&path).is_ok());
+        let _ = std::fs::remove_file(&path);
+    }
 
     #[test]
     fn combos() {

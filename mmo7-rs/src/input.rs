@@ -3,8 +3,17 @@
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
 
 fn send(i: INPUT) {
-    unsafe {
-        SendInput(1, &i, std::mem::size_of::<INPUT>() as i32);
+    sent(1, unsafe { SendInput(1, &i, std::mem::size_of::<INPUT>() as i32) });
+}
+
+/// SendInput gonderemediyse bir kez loga yazar (her raporda tekrarlamasin); yeniden basarili olunca sifirlanir.
+fn sent(want: u32, got: u32) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static FAILED: AtomicBool = AtomicBool::new(false);
+    if got == want {
+        FAILED.store(false, Ordering::Relaxed);
+    } else if !FAILED.swap(true, Ordering::Relaxed) {
+        crate::driver::log(&format!("SendInput {want} girdiden {got} tanesini gonderdi (hata {})", unsafe { windows_sys::Win32::Foundation::GetLastError() }));
     }
 }
 
@@ -85,24 +94,63 @@ mod tests {
         assert_ne!(ki(0xE04F).dwFlags & KEYEVENTF_EXTENDEDKEY, 0);
         assert_eq!(ki(0x24).wVk, 0); // J: degismedi
     }
+
+    #[test]
+    fn shared_modifier_stays_down() {
+        let (ctrl, one, two) = (0x1D, 0x02, 0x03);
+        let mut d = std::collections::BTreeMap::new();
+        assert_eq!(count_down(&mut d, &[ctrl, one]), vec![ctrl, one]);
+        assert_eq!(count_down(&mut d, &[ctrl, two]), vec![two]); // Ctrl zaten basili
+        assert_eq!(count_up(&mut d, &[ctrl, two]), vec![two]); // Ctrl+1 hala basili: Ctrl kalkmaz
+        assert_eq!(count_up(&mut d, &[ctrl, one]), vec![one, ctrl]);
+        assert!(d.is_empty());
+        assert_eq!(count_up(&mut d, &[one]), vec![one]); // sayilmamis tus yine de kalkar
+    }
 }
 
 /// Tuslari tek SendInput ile yollar: araya baska girdi giremez, tek sistem cagrisi.
 fn send_keys(it: impl Iterator<Item = INPUT>) {
     let v: Vec<INPUT> = it.collect();
     if !v.is_empty() {
-        unsafe {
-            SendInput(v.len() as u32, v.as_ptr(), std::mem::size_of::<INPUT>() as i32);
-        }
+        sent(v.len() as u32, unsafe { SendInput(v.len() as u32, v.as_ptr(), std::mem::size_of::<INPUT>() as i32) });
     }
 }
 
+/// Kisayollarin bastigi tuslar kac kez basili: ayni Ctrl'i kullanan iki kisayoldan biri birakilinca digerinin
+/// Ctrl'i kalkmasin. Tus ilk basista iner, son birakista kalkar.
+static DOWN: std::sync::Mutex<std::collections::BTreeMap<u16, u32>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// Sayaci arttirir; yeni inmesi gereken tuslar.
+fn count_down(d: &mut std::collections::BTreeMap<u16, u32>, scans: &[u16]) -> Vec<u16> {
+    scans.iter().copied().filter(|s| {
+        let c = d.entry(*s).or_insert(0);
+        *c += 1;
+        *c == 1
+    }).collect()
+}
+
+/// Sayaci azaltir; kalkmasi gereken tuslar (ters sirada). Sayilmamis tus da kalkar (eski davranis).
+fn count_up(d: &mut std::collections::BTreeMap<u16, u32>, scans: &[u16]) -> Vec<u16> {
+    scans.iter().rev().copied().filter(|s| {
+        let c = d.get(s).copied().unwrap_or(0);
+        if c > 1 {
+            d.insert(*s, c - 1);
+            false
+        } else {
+            d.remove(s);
+            true
+        }
+    }).collect()
+}
+
 pub fn press(scans: &[u16]) {
-    send_keys(scans.iter().map(|&s| key_input(s, false)));
+    let down = count_down(&mut DOWN.lock().unwrap(), scans);
+    send_keys(down.into_iter().map(|s| key_input(s, false)));
 }
 
 pub fn release(scans: &[u16]) {
-    send_keys(scans.iter().rev().map(|&s| key_input(s, true)));
+    let up = count_up(&mut DOWN.lock().unwrap(), scans);
+    send_keys(up.into_iter().map(|s| key_input(s, true)));
 }
 
 pub fn tap(scans: &[u16]) {

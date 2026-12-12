@@ -1,0 +1,71 @@
+{
+  "mode_bits": [
+    16,
+    17,
+    18
+  ],
+  "modes": [
+    {
+      "name": "Mode 1",
+      "on_enter": "ctrl+alt+e",
+      "keys": {
+        "10": "ctrl+alt+num6",
+        "11": "ctrl+alt+num7",
+        "12": "ctrl+alt+num8",
+        "13": "ctrl+alt+num5",
+        "14": "ctrl+alt+3",
+        "15": "ctrl+alt+2",
+        "21": "ctrl+alt+j",
+        "22": "ctrl+alt+k",
+        "4": "ctrl+alt+num0",
+        "5": "ctrl+alt+num2",
+        "6": "ctrl+alt+num9",
+        "7": "ctrl+alt+num3",
+        "8": "ctrl+alt+1",
+        "9": "ctrl+alt+num4"
+      }
+    },
+    {
+      "name": "Mode 2",
+      "on_enter": "ctrl+alt+f",
+      "keys": {
+        "10": "ctrl+alt+9",
+        "11": "ctrl+alt+0",
+        "12": "ctrl+alt+f1",
+        "13": "ctrl+alt+8",
+        "14": "ctrl+alt+f6",
+        "15": "ctrl+alt+f5",
+        "21": "ctrl+alt+l",
+        "22": "ctrl+alt+m",
+        "3": "ctrl+alt+4",
+        "4": "ctrl+alt+f3",
+        "5": "ctrl+alt+5",
+        "6": "ctrl+alt+f2",
+        "7": "ctrl+alt+6",
+        "8": "ctrl+alt+f4",
+        "9": "ctrl+alt+7"
+      }
+    },
+    {
+      "name": "Mode 3",
+      "on_enter": "ctrl+alt+g",
+      "keys": {
+        "10": "ctrl+alt+f12",
+        "11": "ctrl+alt+i",
+        "12": "ctrl+alt+h",
+        "13": "ctrl+alt+f11",
+        "14": "ctrl+alt+end",
+        "15": "ctrl+alt+d",
+        "21": "ctrl+alt+n",
+        "22": "ctrl+alt+o",
+        "3": "ctrl+alt+f7",
+        "4": "ctrl+alt+b",
+        "5": "ctrl+alt+f8",
+        "6": "ctrl+alt+a",
+        "7": "ctrl+alt+f9",
+        "8": "ctrl+alt+c",
+        "9": "ctrl+alt+f10"
+      }
+    }
+  ]
+}

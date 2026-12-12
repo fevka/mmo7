@@ -79,13 +79,14 @@ pub struct Mmo7 {
     h: WINUSB_INTERFACE_HANDLE,
     pipe: u8,
     size: u32,
+    buf: Vec<u8>, // rapor tamponu: her okumada yeniden ayrilmasin
 }
 
 // Tutamaclar yalnizca surucu is parcaciginda kullanilir.
 unsafe impl Send for Mmo7 {}
 
-pub enum Read {
-    Report(Vec<u8>),
+pub enum Read<'a> {
+    Report(&'a [u8]),
     Timeout,
 }
 
@@ -111,7 +112,7 @@ impl Mmo7 {
                 CloseHandle(file);
                 return Err(format!("WinUsb_Initialize basarisiz (hata {e})"));
             }
-            let mut me = Mmo7 { file, h, pipe: 0, size: 0 };
+            let mut me = Mmo7 { file, h, pipe: 0, size: 0, buf: vec![] };
             let mut desc: USB_INTERFACE_DESCRIPTOR = std::mem::zeroed();
             WinUsb_QueryInterfaceSettings(h, 0, &mut desc);
             for i in 0..desc.bNumEndpoints {
@@ -152,13 +153,23 @@ impl Mmo7 {
         Ok(u16::from_be_bytes(buf))
     }
 
-    pub fn read(&mut self) -> Result<Read, String> {
-        let mut buf = vec![0u8; self.size as usize];
+    /// Farenin bir yazmacina yazar: vendor OUT istegi (bmRequestType 0x40, bRequest 0x91, wValue = deger,
+    /// wIndex = yazmac). Orijinal Mad Catz surucusunden (CModule_DPI_EE_Impl::Ioctl_SetCurrent) cikarildi.
+    pub fn write_reg(&mut self, reg: u16, value: u16) -> Result<(), String> {
+        let mut n = 0u32;
+        let setup = WINUSB_SETUP_PACKET { RequestType: 0x40, Request: 0x91, Value: value, Index: reg, Length: 0 };
+        if unsafe { WinUsb_ControlTransfer(self.h, setup, null_mut(), 0, &mut n, null()) } == 0 {
+            return Err(format!("yazmac {reg:#x} yazilamadi (hata {})", unsafe { GetLastError() }));
+        }
+        Ok(())
+    }
+
+    pub fn read(&mut self) -> Result<Read<'_>, String> {
+        self.buf.resize(self.size as usize, 0);
         let mut n = 0u32;
         unsafe {
-            if WinUsb_ReadPipe(self.h, self.pipe, buf.as_mut_ptr(), self.size, &mut n, null()) != 0 {
-                buf.truncate(n as usize);
-                return Ok(Read::Report(buf));
+            if WinUsb_ReadPipe(self.h, self.pipe, self.buf.as_mut_ptr(), self.size, &mut n, null()) != 0 {
+                return Ok(Read::Report(&self.buf[..(n as usize).min(self.buf.len())]));
             }
             match GetLastError() {
                 ERROR_SEM_TIMEOUT => Ok(Read::Timeout),

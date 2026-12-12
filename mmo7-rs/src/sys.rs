@@ -44,6 +44,66 @@ pub fn take_driver_lock() -> Option<HANDLE> {
     }
 }
 
+// testler calisan gercek surucuyu durdurmasin
+const PAUSE_EVENT: &str = if cfg!(test) { "Local\\MMO7DriverPauseTest" } else { "Local\\MMO7DriverPause" };
+
+/// Surucu icin: WinUSB kaldirilirken isaretlenir; isaretliyken surucu fareyi kapatir ve acmaz. Fare acik
+/// tutulursa Windows kaldirmayi yarim birakir: fare program kapanana kadar calisir, sonra yeniden bulunamaz.
+pub fn pause_requested() -> bool {
+    static EVENT: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    let h = *EVENT.get_or_init(|| unsafe {
+        let sa = shared_security();
+        CreateEventW(&sa, 1, 0, wide(PAUSE_EVENT).as_ptr()) as usize
+    });
+    h != 0 && unsafe { WaitForSingleObject(h as HANDLE, 0) } == WAIT_OBJECT_0
+}
+
+/// Kaldirma icin: calisan surucuden fareyi birakmasini ister (on) ya da tekrar acmasina izin verir.
+/// Donus: bir surucu dinliyor muydu.
+pub fn set_driver_pause(on: bool) -> bool {
+    unsafe {
+        let h = OpenEventW(EVENT_MODIFY_STATE, 0, wide(PAUSE_EVENT).as_ptr());
+        if h.is_null() {
+            return false;
+        }
+        if on { SetEvent(h) } else { ResetEvent(h) };
+        CloseHandle(h);
+        true
+    }
+}
+
+/// Ayar penceresi kilidi: ikinci kez acilmak istenirse None (cift tik + menudeki Ayarlar iki pencere acmasin).
+pub fn take_settings_lock() -> Option<HANDLE> {
+    unsafe {
+        let sa = shared_security();
+        let h = CreateMutexW(&sa, 0, wide("Local\\MMO7Settings").as_ptr());
+        if h.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+            if !h.is_null() {
+                CloseHandle(h);
+            }
+            return None;
+        }
+        Some(h)
+    }
+}
+
+/// Basligi verilenlerden biri olan acik pencereyi one getirir (simge durumundaysa geri acar).
+pub fn bring_to_front(titles: &[&str]) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE};
+    for t in titles {
+        unsafe {
+            let h = FindWindowW(std::ptr::null(), wide(t).as_ptr());
+            if !h.is_null() {
+                if IsIconic(h) != 0 {
+                    ShowWindow(h, SW_RESTORE);
+                }
+                SetForegroundWindow(h);
+                return;
+            }
+        }
+    }
+}
+
 pub fn driver_running() -> bool {
     unsafe {
         let h = OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, 0, wide(DRIVER_MUTEX).as_ptr());
@@ -139,6 +199,13 @@ fn schtasks(args: &[&str]) -> bool {
     std::process::Command::new(format!(r"{}\System32\schtasks.exe", system_root())).args(args).creation_flags(CREATE_NO_WINDOW).output().map(|o| o.status.success()).unwrap_or(false)
 }
 
+/// Surucuyu arka planda baslatir: acilis gorevi varsa onunla (yonetici, UAC sormadan), yoksa normal yetkiyle.
+pub fn start_driver() {
+    if !(autostart_enabled() && schtasks(&["/Run", "/TN", RUN_VALUE])) {
+        spawn_self(Some("--tepsi"));
+    }
+}
+
 pub fn autostart_enabled() -> bool {
     schtasks(&["/Query", "/TN", RUN_VALUE])
 }
@@ -182,7 +249,7 @@ pub fn write_autostart_task(user: Option<&str>) -> Result<(), String> {
     <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
     <Priority>4</Priority>
   </Settings>
-  <Actions Context="Author"><Exec><Command>{}</Command></Exec></Actions>
+  <Actions Context="Author"><Exec><Command>{}</Command><Arguments>--tepsi</Arguments></Exec></Actions>
 </Task>"#,
         xml_escape(&exe())
     );
@@ -208,4 +275,16 @@ pub fn icon_rgba() -> (Vec<u8>, u32, u32) {
     let img = image::load_from_memory(LOGO_64).expect("gomulu logo bozuk").to_rgba8();
     let (w, h) = img.dimensions();
     (img.into_raw(), w, h)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn driver_pause_signal() {
+        assert!(!super::pause_requested()); // surucu tarafi olayi olusturur
+        assert!(super::set_driver_pause(true));
+        assert!(super::pause_requested());
+        assert!(super::set_driver_pause(false));
+        assert!(!super::pause_requested());
+    }
 }
