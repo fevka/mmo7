@@ -51,52 +51,44 @@ fn glow() -> Color32 {
 
 // ---------- blueprint ----------
 
-/// Blueprint resmi (1600x1097) uzerindeki tus noktalari: (tus, sol sutunda mi, resim koordinati)
+/// Blueprint resmi (2427x1664 koordinat) uzerindeki tus noktalari: (tus, sol sutunda mi, resim koordinati)
 const SPOTS: &[(u32, bool, [f32; 2])] = &[
-    (23, true, [505.0, 122.0]),
-    (3, true, [505.0, 150.0]),
-    (21, true, [560.0, 238.0]),
-    (5, true, [560.0, 598.0]),
-    (6, true, [400.0, 690.0]),
-    (11, true, [592.0, 732.0]),
-    (9, true, [640.0, 685.0]),
-    (13, true, [640.0, 732.0]),
-    (8, true, [430.0, 900.0]),
-    (24, false, [515.0, 178.0]),
-    (19, false, [880.0, -22.0]),
-    (22, false, [745.0, 148.0]),
-    (14, false, [760.0, 450.0]),
-    (15, false, [830.0, 600.0]),
-    (4, false, [815.0, 688.0]),
-    (12, false, [688.0, 732.0]),
-    (10, false, [640.0, 780.0]),
-    (7, false, [890.0, 795.0]),
+    (23, true, [658.6, 177.3]),
+    (3, true, [777.8, 189.9]),
+    (21, true, [825.0, 345.0]),
+    (5, true, [852.7, 900.1]),
+    (6, true, [610.0, 1050.0]),
+    (11, true, [893.0, 1125.0]),
+    (9, true, [955.0, 1062.0]),
+    (13, true, [955.0, 1125.0]),
+    (8, true, [640.0, 1370.0]),
+    (24, false, [874.1, 257.8]),
+    (19, false, [2332.0, -63.0]),
+    (22, false, [1123.1, 186.6]),
+    (14, false, [1227.4, 702.2]),
+    (15, false, [1124.4, 849.9]),
+    (4, false, [1195.4, 1015.4]),
+    (12, false, [1017.0, 1125.0]),
+    (10, false, [955.0, 1188.0]),
+    (7, false, [1317.5, 1235.7]),
 ];
-const IMG: [f32; 2] = [1600.0, 1097.0];
-/// Cizimde gorunmeyen sag yan tus (19): farenin sag yaninda, sag tusun onunun altinda. Cizimin disinda (bos
-/// alanda), sag tusun yaninda gosterilir. Resim koordinati.
-const SIDE_BTN: ([f32; 2], [f32; 2]) = ([880.0, -22.0], [0.97, 0.24]);
+const IMG: [f32; 2] = [2427.0, 1664.0];
+/// Cizimde gorunmeyen sag yan tus (19) icin ayri yuvarlak detay cizimi: sag tusun yaninda (merkez, yaricap;
+/// resim koordinati). Tusun noktasi detay resmindeki tusun uzerinde.
+const SIDE_DETAIL: ([f32; 2], f32) = ([2280.0, -80.0], 300.0);
 /// Yakalama penceresinde etkin profilin genel kisayolu icin yuva adi
 const HOTKEY: &str = "hotkey";
 
-/// Kahverengi cizgi resmini blueprint renklerine boyar: cizgiler acik mavi, govde cok hafif dolgu.
-fn blueprint_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    let img = image::load_from_memory(include_bytes!("../assets/blueprint.png")).ok()?.to_rgba8();
-    let (w, h) = img.dimensions();
-    let mut px = Vec::with_capacity((w * h * 4) as usize);
-    for p in img.pixels() {
-        let [r, g, b, a] = p.0;
-        let lum = 0.299 * r as f32 + 0.587 * g as f32 + 0.114 * b as f32;
-        let ink = ((230.0 - lum) / 170.0).clamp(0.0, 1.0) * a as f32 / 255.0;
-        let alpha = ink.max(a as f32 / 255.0 * 0.07);
-        px.extend_from_slice(&[170, 225, 255, (alpha * 255.0) as u8]);
-    }
-    let ci = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &px);
-    Some(ctx.load_texture("blueprint", ci, egui::TextureOptions::LINEAR))
+/// Seffaf zeminli cizim resmi (beyaz ve mavi cizgiler) oldugu gibi yuklenir.
+fn drawing_texture(ctx: &egui::Context, name: &str, png: &[u8]) -> Option<egui::TextureHandle> {
+    let img = image::load_from_memory(png).ok()?.to_rgba8();
+    let ci = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+    Some(ctx.load_texture(name, ci, egui::TextureOptions::LINEAR))
 }
 
+/// Konumlar resim koordinatinda; cizim degisince eski kayitlar gecersiz, o yuzden dosya adi surumlu.
 fn layout_path() -> std::path::PathBuf {
-    config::data_dir().join("layout.json")
+    config::data_dir().join("layout_v2.json")
 }
 
 // ---------- tus yakalama: pencerenin kendi tus mesajlari (fiziksel tarama kodu + genisletilmis bayragi) ----------
@@ -394,6 +386,7 @@ pub struct App {
     dpi: Option<u32>,           // surucunun saydigi DPI kademesi (0 tabanli)
     dpi_synced: bool,           // kullanici gostergeyi farenin gercek kademesine esitledi mi
     tex: Option<egui::TextureHandle>,
+    side_tex: Option<egui::TextureHandle>,
     anchors: HashMap<u32, [f32; 2]>,
     edit_anchors: bool,
     lang: Lang,
@@ -420,6 +413,15 @@ fn logo_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
 }
 
 /// arcadium .toggle-switch
+fn side_text(t: &T, s: crate::auto::SideAction) -> &'static str {
+    use crate::auto::SideAction::*;
+    match s {
+        Picker => t.side_picker,
+        Favorites => t.side_favorites,
+        Next => t.side_next,
+    }
+}
+
 fn toggle(ui: &mut Ui, on: bool) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(40.0, 20.0), Sense::click());
     ui.painter().rect_filled(r, 10.0, if on { PRIMARY } else { Color32::from_rgb(0x44, 0x44, 0x44) });
@@ -531,7 +533,7 @@ impl App {
         crate::presets::seed(&profiles);
         let profile = profiles.active();
         let (cfg, status) = match profiles.load(&profile) {
-            Ok(c) => (c, format!("{}: {profile}", t.sec_profile)),
+            Ok(c) => (c, format!("{}: {}", t.sec_profile, lang.profile_label(&profile))),
             Err(e) => (Config::default(), format!("{} ({e})", t.settings_bad)),
         };
         let mut anchors: HashMap<u32, [f32; 2]> = SPOTS.iter().map(|&(n, _, at)| (n, at)).collect();
@@ -539,12 +541,9 @@ impl App {
             anchors.extend(saved);
         }
         // eski surumun 19 icin varsayilan noktasi (sag/sol tus arasi, yanlis yer) kayitliysa yenisi gecsin
-        if matches!(anchors.get(&19), Some(&[690.0, 205.0]) | Some(&[840.0, 92.0]) | Some(&[250.0, 62.0]) | Some(&[322.0, 104.0])) {
-            anchors.insert(19, SIDE_BTN.0);
-        }
         App {
             cfg, dirty: false, tab: 0, status, capture: None, presets_open: false, label_edit: None, confirm_close: false, shared: None, live: (0, None), dpi: None, dpi_synced: false,
-            tex: blueprint_texture(ctx), anchors, edit_anchors: false, lang,
+            tex: drawing_texture(ctx, "blueprint", include_bytes!("../assets/blueprint.png")), side_tex: drawing_texture(ctx, "side", include_bytes!("../assets/side_detail.png")), anchors, edit_anchors: false, lang,
             drv_state: crate::installer::state(), next_state_check: 0.0, install: None, removing: false,
             active_seen: profile.clone(), profile, profiles, name_edit: None, auto: crate::auto::AutoProfiles::load(),
             settings_open: std::env::args().any(|a| a == "--ayarlar"), speed_pending: None, autostart: sys::autostart_enabled(), logo: logo_texture(ctx),
@@ -577,7 +576,7 @@ impl App {
                     if let Ok(c) = self.profiles.load(&active) {
                         self.cfg = c;
                         self.profile = active;
-                        self.status = format!("{}: {}", self.t().profile_switched, self.profile);
+                        self.status = format!("{}: {}", self.t().profile_switched, self.lang.profile_label(&self.profile));
                     }
                 }
             }
@@ -852,7 +851,7 @@ impl App {
 
     fn empty_text(&self, btn: u32) -> &'static str {
         let t = self.t();
-        match btn { 3 => t.normal_middle, 4 => t.normal_back, 5 => t.normal_forward, 23 | 24 => t.normal_scroll, 19 => t.next_profile, _ => t.empty }
+        match btn { 3 => t.normal_middle, 4 => t.normal_back, 5 => t.normal_forward, 23 | 24 => t.normal_scroll, 19 => side_text(t, self.auto.side_button), _ => t.empty }
     }
 
     // ---------- pencere: ust cubuk (surukle, dil, pencere tuslari) ----------
@@ -1067,7 +1066,7 @@ impl App {
         p.text(pos2(tb.left() + 10.0, mid), Align2::LEFT_CENTER, "SIDE ELEV.", tiny.clone(), DRAW_TEXT);
         p.text(pos2(c1 + 10.0, mid), Align2::LEFT_CENTER, "SCALE NTS", tiny.clone(), DRAW_TEXT);
         p.text(pos2(c2 + 10.0, mid), Align2::LEFT_CENTER, "SHEET 1/1", tiny.clone(), DRAW_TEXT);
-        let mode = format!("{}  ·  {}", self.profile.to_uppercase(), self.mode_name(self.tab).to_uppercase());
+        let mode = format!("{}  ·  {}", self.lang.profile_label(&self.profile).to_uppercase(), self.mode_name(self.tab).to_uppercase());
         p.text(pos2(tb.left() + 10.0, (r2 + tb.bottom()) / 2.0), Align2::LEFT_CENTER, mode, bold(12.0), PRIMARY);
     }
 
@@ -1087,23 +1086,27 @@ impl App {
 
         // altta olcu cizgisi + baslik kutusu icin yer birak
         let inner = Rect::from_min_max(frame.min + vec2(46.0, 40.0), frame.max - vec2(30.0, 96.0));
-        let scale = (inner.width() / IMG[0]).min(inner.height() / IMG[1]).max(0.05);
-        let img = Rect::from_center_size(inner.center(), vec2(IMG[0], IMG[1]) * scale);
+        // sigdirilan alan: cizim + resmin disina tasan sag yan tus detayi
+        let ([dx, dy], dr) = SIDE_DETAIL;
+        let (x0, y0, x1) = (0.0f32.min(dx - dr), 0.0f32.min(dy - dr), IMG[0].max(dx + dr));
+        let span = vec2(x1 - x0, IMG[1] - y0);
+        let scale = (inner.width() / span.x).min(inner.height() / span.y).max(0.05);
+        let all = Rect::from_center_size(inner.center(), span * scale);
+        let img = Rect::from_min_size(all.min - vec2(x0, y0) * scale, vec2(IMG[0], IMG[1]) * scale);
         dimension(&painter, pos2(img.left(), img.bottom() + 16.0), pos2(img.right(), img.bottom() + 16.0), "L");
         dimension(&painter, pos2(img.left() - 22.0, img.top()), pos2(img.left() - 22.0, img.bottom()), "H");
         if let Some(tex) = &self.tex {
             painter.image(tex.id(), img, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
         }
         let to_screen = |p: [f32; 2]| pos2(img.left() + p[0] * scale, img.top() + p[1] * scale);
-        {
-            // resimde gorunmeyen sag yan tus: cizimin disinda, sag tusun yaninda kucuk bir tus
-            let ([cx, cy], [ux, uy]) = SIDE_BTN;
-            let (l, w) = (55.0, 14.0);
-            let at = |a: f32, b: f32| to_screen([cx + ux * a - uy * b, cy + uy * a + ux * b]);
-            let pts = vec![at(-l, -w), at(l, -w), at(l, w), at(-l, w)];
-            let ink = Color32::from_rgb(170, 225, 255);
-            painter.add(egui::Shape::convex_polygon(pts, ink.gamma_multiply(0.12), egui::Stroke::new(1.5, ink)));
-            painter.text(at(-l, -w - 14.0), egui::Align2::LEFT_BOTTOM, "R SIDE", egui::FontId::monospace(13.0), ink.gamma_multiply(0.8));
+        if let Some(tex) = &self.side_tex {
+            // resimde gorunmeyen sag yan tus: sag tusun yaninda ayri yuvarlak detay cizimi
+            let ([cx, cy], r) = SIDE_DETAIL;
+            let rect = Rect::from_min_max(to_screen([cx - r, cy - r]), to_screen([cx + r, cy + r]));
+            painter.image(tex.id(), rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            // iki kisa satir: tek satir sag tusun cizgisinin ustune tasiyor
+            painter.text(rect.right_bottom() + vec2(0.0, 4.0), Align2::RIGHT_TOP, "DETAIL A", FontId::monospace(10.5), DRAW_TEXT);
+            painter.text(rect.right_bottom() + vec2(0.0, 18.0), Align2::RIGHT_TOP, "R SIDE", FontId::monospace(10.5), DRAW_TEXT);
         }
 
         // etiket kartlari (arcadium .mapping-row)
@@ -1452,6 +1455,9 @@ impl App {
         let mut import: Option<std::path::PathBuf> = None;
         let (mut new_empty, mut save_as, mut delete, mut edit_ok, mut edit_cancel) = (false, false, false, false, false);
         let (mut set_hotkey, mut clear_hotkey) = (false, false);
+        let (mut toggle_fav, mut new_side) = (false, None::<crate::auto::SideAction>);
+        let is_fav = self.auto.favorites.iter().any(|f| f.eq_ignore_ascii_case(&self.profile));
+        let side = self.auto.side_button;
         let hotkey = self.get(0, HOTKEY);
         section(ui, t.sec_profile, |ui| {
             ui.label(egui::RichText::new(t.profile_hint).size(12.5).color(MUTED));
@@ -1461,10 +1467,10 @@ impl App {
                 egui::ComboBox::from_id_salt("profile")
                     .width(200.0)
                     .height(320.0)
-                    .selected_text(egui::RichText::new(&self.profile).font(bold(14.0)).color(PRIMARY))
+                    .selected_text(egui::RichText::new(self.lang.profile_label(&self.profile)).font(bold(14.0)).color(PRIMARY))
                     .show_ui(ui, |ui| {
                         for n in &names {
-                            if ui.selectable_label(*n == self.profile, egui::RichText::new(n).size(14.0)).clicked() && *n != self.profile {
+                            if ui.selectable_label(*n == self.profile, egui::RichText::new(self.lang.profile_label(n)).size(14.0)).clicked() && *n != self.profile {
                                 pick = Some(n.clone());
                             }
                         }
@@ -1483,6 +1489,22 @@ impl App {
                 ui.add_space(6.0);
                 let (text, col) = if hotkey.is_empty() { (t.hotkey_none.to_string(), MUTED) } else { (hotkey.to_uppercase(), PRIMARY) };
                 ui.label(egui::RichText::new(text).font(bold(14.0)).color(col));
+            });
+            ui.add_space(14.0);
+            row(ui, t.favorite, Some(t.favorite_hint), 300.0, |ui| {
+                toggle_fav = toggle(ui, is_fav).clicked();
+            });
+            ui.add_space(14.0);
+            row(ui, t.side_button, Some(t.side_button_hint), 300.0, |ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                egui::ComboBox::from_id_salt("side_button").width(260.0).selected_text(side_text(t, side)).show_ui(ui, |ui| {
+                    use crate::auto::SideAction::*;
+                    for s in [Picker, Favorites, Next] {
+                        if ui.selectable_label(s == side, side_text(t, s)).clicked() {
+                            new_side = Some(s);
+                        }
+                    }
+                });
             });
             if let Some((name, _, focus)) = &mut self.name_edit {
                 ui.add_space(10.0);
@@ -1520,11 +1542,25 @@ impl App {
             });
         });
         if set_hotkey {
-            let title = format!("{} · {}", t.hotkey, self.profile);
+            let title = format!("{} · {}", t.hotkey, self.lang.profile_label(&self.profile));
             self.start_capture(0, HOTKEY, title);
         }
         if clear_hotkey {
             self.set_hotkey(String::new());
+        }
+        if toggle_fav || new_side.is_some_and(|s| s != side) {
+            let mut auto = self.auto.clone();
+            if toggle_fav {
+                match auto.favorites.iter().position(|f| f.eq_ignore_ascii_case(&self.profile)) {
+                    Some(i) => drop(auto.favorites.remove(i)),
+                    None => auto.favorites.push(self.profile.clone()),
+                }
+            }
+            auto.side_button = new_side.unwrap_or(side);
+            match auto.save() {
+                Ok(()) => self.auto = auto,
+                Err(e) => self.status = format!("{}: {e}", t.save_failed),
+            }
         }
         if let Some(n) = pick {
             self.switch_profile(&n);
@@ -1547,7 +1583,7 @@ impl App {
         if delete {
             let sure = rfd::MessageDialog::new()
                 .set_title(t.delete)
-                .set_description(t.delete_question.replace("{}", &self.profile))
+                .set_description(t.delete_question.replace("{}", self.lang.profile_label(&self.profile)))
                 .set_buttons(rfd::MessageButtons::YesNo)
                 .show()
                 == rfd::MessageDialogResult::Yes;
@@ -1588,13 +1624,13 @@ impl App {
             });
             ui.add_space(14.0);
             row(ui, t.auto_other, Some(t.auto_other_hint), 180.0, |ui| {
-                let shown = if auto.default_profile.is_empty() { t.auto_keep.to_string() } else { auto.default_profile.clone() };
+                let shown = if auto.default_profile.is_empty() { t.auto_keep.to_string() } else { self.lang.profile_label(&auto.default_profile).to_string() };
                 egui::ComboBox::from_id_salt("auto_default").width(170.0).selected_text(shown).show_ui(ui, |ui| {
                     if ui.selectable_label(auto.default_profile.is_empty(), t.auto_keep).clicked() {
                         auto.default_profile.clear();
                     }
                     for n in &names {
-                        if ui.selectable_label(*n == auto.default_profile, n).clicked() {
+                        if ui.selectable_label(*n == auto.default_profile, self.lang.profile_label(n)).clicked() {
                             auto.default_profile = n.clone();
                         }
                     }
@@ -1621,9 +1657,9 @@ impl App {
                                 }
                             }
                         });
-                        egui::ComboBox::from_id_salt(("auto_profile", i)).width(130.0).selected_text(&r.profile).show_ui(ui, |ui| {
+                        egui::ComboBox::from_id_salt(("auto_profile", i)).width(130.0).selected_text(self.lang.profile_label(&r.profile)).show_ui(ui, |ui| {
                             for n in &names {
-                                if ui.selectable_label(*n == r.profile, n).clicked() {
+                                if ui.selectable_label(*n == r.profile, self.lang.profile_label(n)).clicked() {
                                     r.profile = n.clone();
                                 }
                             }
@@ -2030,4 +2066,131 @@ pub fn run() -> Result<(), String> {
         ..Default::default()
     };
     eframe::run_native(title, options, Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx))))).map_err(|e| e.to_string())
+}
+
+// ---------- profil secme penceresi (sag yan tus) ----------
+
+struct Picker {
+    lang: Lang,
+    rows: Vec<(String, bool)>, // ad, favori mi (favoriler ustte)
+    active: String,
+    asked_focus: bool,
+    was_down: bool, // acilista basili tus tiklama sayilmasin
+    idle: std::time::Instant,
+}
+
+impl eframe::App for Picker {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        use std::time::{Duration, Instant};
+        if !std::mem::replace(&mut self.asked_focus, true) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+        let esc = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        // pencere odak alamayabilir (oyun ondeyken Windows izin vermez): odak kaybina degil, pencere disina yeni
+        // bir tiklamaya bakilir. Ayrica Esc, secim, sag yan tusa yeniden basma; imlec hic gelmezse 10 sn sonra.
+        let (inside, down) = unsafe {
+            let h = FindWindowW(std::ptr::null(), sys::wide(sys::PICKER_TITLE).as_ptr());
+            let (mut r, mut c) = (std::mem::zeroed::<RECT>(), POINT { x: 0, y: 0 });
+            let inside = !h.is_null() && GetWindowRect(h, &mut r) != 0 && GetCursorPos(&mut c) != 0 && c.x >= r.left && c.x < r.right && c.y >= r.top && c.y < r.bottom;
+            (inside, (GetAsyncKeyState(VK_LBUTTON as i32) | GetAsyncKeyState(VK_RBUTTON as i32)) as u16 & 0x8000 != 0)
+        };
+        if inside {
+            self.idle = Instant::now();
+        }
+        let outside_click = down && !self.was_down && !inside;
+        self.was_down = down;
+        if esc || outside_click || self.idle.elapsed() > Duration::from_secs(10) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        ctx.request_repaint_after(Duration::from_millis(50));
+        let t = self.lang.t();
+        let mut pick = None;
+        let frame = egui::Frame::none().fill(CARD).stroke(Stroke::new(1.0, PRIMARY)).inner_margin(10.0);
+        egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
+            ui.label(egui::RichText::new(t.picker_title.to_uppercase()).font(bold(12.0)).color(PRIMARY));
+            ui.add_space(6.0);
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                for (k, (name, fav)) in self.rows.iter().enumerate() {
+                    if k > 0 && self.rows[k - 1].1 && !fav {
+                        ui.separator();
+                    }
+                    let on = name.eq_ignore_ascii_case(&self.active);
+                    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
+                    let hov = resp.hovered();
+                    if hov || on {
+                        ui.painter().rect_filled(rect, 4.0, if hov { CARD_HOVER } else { BORDER });
+                    }
+                    if *fav {
+                        ui.painter().text(rect.left_center() + vec2(8.0, 0.0), Align2::LEFT_CENTER, "★", FontId::proportional(13.0), PRIMARY);
+                    }
+                    let col = if on { PRIMARY } else { TEXT };
+                    ui.painter().text(rect.left_center() + vec2(28.0, 0.0), Align2::LEFT_CENTER, self.lang.profile_label(name), FontId::proportional(14.0), col);
+                    if hov {
+                        ctx.set_cursor_icon(CursorIcon::PointingHand);
+                    }
+                    if resp.clicked() {
+                        pick = Some(name.clone());
+                    }
+                }
+            });
+        });
+        if let Some(n) = pick {
+            match crate::profiles::Profiles::standard().activate(&n) {
+                Ok(_) => crate::driver::log(&format!("profil secme penceresi: {n}")),
+                Err(e) => crate::driver::log(&format!("profil secme penceresi: {n} acilamadi: {e}")),
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+}
+
+/// Imlecin altinda acilir, calisma alanindan tasmaz. Mantiksal nokta (sistem DPI'i ile).
+fn picker_pos(w: f32, h: f32) -> Pos2 {
+    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+    unsafe {
+        let mut p = POINT { x: 0, y: 0 };
+        GetCursorPos(&mut p);
+        let s = windows_sys::Win32::UI::HiDpi::GetDpiForSystem().max(96) as f32 / 96.0;
+        let mut mi: MONITORINFO = std::mem::zeroed();
+        mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        let wa = if GetMonitorInfoW(MonitorFromPoint(p, MONITOR_DEFAULTTONEAREST), &mut mi) != 0 { mi.rcWork } else { RECT { left: 0, top: 0, right: p.x + 600, bottom: p.y + 600 } };
+        let x = (p.x as f32 / s - w / 2.0).min(wa.right as f32 / s - w).max(wa.left as f32 / s);
+        let y = (p.y as f32 / s + 14.0).min(wa.bottom as f32 / s - h).max(wa.top as f32 / s);
+        pos2(x, y)
+    }
+}
+
+pub fn run_picker() -> Result<(), String> {
+    let lang = i18n::load();
+    let profiles = crate::profiles::Profiles::standard();
+    let favs = crate::auto::AutoProfiles::load().favorites;
+    let is_fav = |n: &String| favs.iter().any(|f| f.eq_ignore_ascii_case(n));
+    let names = profiles.list();
+    let mut rows: Vec<(String, bool)> = names.iter().filter(|n| is_fav(n)).map(|n| (n.clone(), true)).collect();
+    rows.extend(names.iter().filter(|n| !is_fav(n)).map(|n| (n.clone(), false)));
+    let seps = if rows.first().is_some_and(|r| r.1) && rows.iter().any(|r| !r.1) { 10.0 } else { 0.0 };
+    let (w, h) = (280.0, (52.0 + rows.len() as f32 * 34.0 + seps).min(520.0));
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(sys::PICKER_TITLE)
+            .with_decorations(false)
+            .with_always_on_top()
+            .with_taskbar(false)
+            .with_resizable(false)
+            .with_inner_size([w, h])
+            .with_position(picker_pos(w, h))
+            .with_active(true),
+        ..Default::default()
+    };
+    let active = profiles.active();
+    eframe::run_native(
+        sys::PICKER_TITLE,
+        options,
+        Box::new(move |cc| {
+            load_fonts(&cc.egui_ctx, lang);
+            style(&cc.egui_ctx);
+            Ok(Box::new(Picker { lang, rows, active, asked_focus: false, was_down: true, idle: std::time::Instant::now() }))
+        }),
+    )
+    .map_err(|e| e.to_string())
 }

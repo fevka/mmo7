@@ -29,7 +29,7 @@ impl ProfileMenu {
         }
         // klasor ogesi listenin sonunda kalsin: profilleri onun onune ekle
         for (i, name) in now.0.iter().enumerate() {
-            let item = CheckMenuItem::new(name, true, name.eq_ignore_ascii_case(&now.1), None);
+            let item = CheckMenuItem::new(crate::i18n::load().profile_label(name), true, name.eq_ignore_ascii_case(&now.1), None);
             let _ = self.sub.insert(&item, i);
             self.items.push((item, name.clone()));
         }

@@ -73,6 +73,25 @@ pub fn set_driver_pause(on: bool) -> bool {
 }
 
 /// Ayar penceresi kilidi: ikinci kez acilmak istenirse None (cift tik + menudeki Ayarlar iki pencere acmasin).
+/// Profil secme penceresinin basligi (gorunmez; surucu pencereyi bununla bulur)
+pub const PICKER_TITLE: &str = "MMO7 Profile Picker";
+
+/// Sag yan tus: profil secme penceresi aciksa kapatir, degilse acar.
+pub fn toggle_picker() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, PostMessageW, WM_CLOSE};
+    unsafe {
+        let h = FindWindowW(std::ptr::null(), wide(PICKER_TITLE).as_ptr());
+        if !h.is_null() {
+            PostMessageW(h, WM_CLOSE, 0, 0);
+            return;
+        }
+    }
+    match std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg("--profil-sec").spawn()) {
+        Ok(_) => {}
+        Err(e) => crate::driver::log(&format!("profil secme penceresi acilamadi: {e}")),
+    }
+}
+
 pub fn take_settings_lock() -> Option<HANDLE> {
     unsafe {
         let sa = shared_security();

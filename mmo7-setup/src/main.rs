@@ -5,6 +5,9 @@
 #![windows_subsystem = "windows"]
 
 use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, CursorIcon, FontFamily, FontId, Id, Layout, Rect, Response, Rounding, Sense, Stroke, Ui};
+mod lang;
+
+use lang::t;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -38,7 +41,7 @@ fn wide(s: &str) -> Vec<u16> {
 
 /// Pencere acilamazsa (ornegin OpenGL yok) hata yine gosterilsin.
 fn message(text: &str, flags: u32) -> i32 {
-    unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide(TITLE).as_ptr(), flags) }
+    unsafe { MessageBoxW(std::ptr::null_mut(), wide(text).as_ptr(), wide(t().window_title).as_ptr(), flags) }
 }
 
 /// Yonetici olarak calistirilan araclar ortam degiskeninden degil, Windows'tan alinan System32 yolundan.
@@ -60,7 +63,7 @@ fn install_dir() -> Result<PathBuf, String> {
     unsafe {
         let mut p = std::ptr::null_mut();
         if SHGetKnownFolderPath(&FOLDERID_ProgramFiles, 0, std::ptr::null_mut(), &mut p) != 0 {
-            return Err("Program Files klasörü bulunamadı".into());
+            return Err(t().e_no_pf.into());
         }
         let len = (0..).take_while(|&i| *p.add(i) != 0).count();
         let s = String::from_utf16_lossy(std::slice::from_raw_parts(p, len));
@@ -131,7 +134,7 @@ fn write_uninstall_entry(dir: &Path) -> Result<(), String> {
         let mut key: HKEY = std::ptr::null_mut();
         let r = RegCreateKeyExW(HKEY_LOCAL_MACHINE, wide(UNINSTALL_KEY).as_ptr(), 0, std::ptr::null(), 0, KEY_SET_VALUE, std::ptr::null(), &mut key, std::ptr::null_mut());
         if r != 0 {
-            return Err(format!("kaldırma kaydı yazılamadı ({r})"));
+            return Err(format!("{} ({r})", t().e_reg));
         }
         let ok = set(key, "DisplayName", "MMO 7")
             & set(key, "DisplayVersion", env!("CARGO_PKG_VERSION"))
@@ -144,7 +147,7 @@ fn write_uninstall_entry(dir: &Path) -> Result<(), String> {
             & set_dword(key, "NoRepair", 1);
         RegCloseKey(key);
         if !ok {
-            return Err("kaldırma kaydı eksik yazıldı".into());
+            return Err(t().e_reg_partial.into());
         }
     }
     Ok(())
@@ -157,61 +160,61 @@ fn same_path(a: &Path, b: &Path) -> bool {
 /// Kurulum (arka plan isparcaciginda). Donus: bitis ekraninda gosterilecek notlar.
 /// `step(oran, yazi)`: ilerleme cubugu icin, adimin basinda cagrilir.
 fn install(dir: &Path, desktop: bool, autostart: bool, driver: bool, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String> {
-    step(0.05, "Klasör hazırlanıyor");
-    std::fs::create_dir_all(dir).map_err(|e| format!("klasör oluşturulamadı: {e}"))?;
+    step(0.05, t().s_folder);
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", t().e_mkdir))?;
     let exe = dir.join("mmo7.exe");
     // once yanina yaz: yazma basarisiz olursa calisan surucu kapatilmamis ve eski exe bozulmamis olur
     let new = dir.join("mmo7.exe.new");
-    step(0.15, "Program dosyaları kopyalanıyor");
-    std::fs::write(&new, APP).map_err(|e| format!("mmo7.exe yazılamadı: {e}"))?;
+    step(0.15, t().s_copy);
+    std::fs::write(&new, APP).map_err(|e| format!("{}: {e}", t().e_write_app))?;
     let had_old = exe.exists();
-    step(0.35, "Çalışan MMO 7 kapatılıyor");
+    step(0.35, t().s_stop);
     stop_app();
     if let Err(e) = std::fs::rename(&new, &exe) {
         let _ = std::fs::remove_file(&new);
         if had_old {
             let _ = Command::new(&exe).current_dir(system_dir()).spawn(); // fare tuslari calismaya devam etsin
         }
-        return Err(format!("mmo7.exe değiştirilemedi: {e}"));
+        return Err(format!("{}: {e}", t().e_replace_app));
     }
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let uninstaller = dir.join("kaldir.exe");
-    step(0.5, "Kaldırma programı ekleniyor");
+    step(0.5, t().s_uninstaller);
     if !same_path(&me, &uninstaller) {
-        std::fs::copy(&me, &uninstaller).map_err(|e| format!("kaldir.exe yazılamadı: {e}"))?;
+        std::fs::copy(&me, &uninstaller).map_err(|e| format!("{}: {e}", t().e_write_uninst))?;
     }
     write_uninstall_entry(dir)?;
 
     let mut notes = vec![];
-    step(0.62, "Kısayollar oluşturuluyor");
+    step(0.62, t().s_shortcuts);
     powershell(&shortcut_script("remove", &exe, true)); // onceki kurulumdan kalan masaustu kisayolu
     if !powershell(&shortcut_script("create", &exe, desktop)) {
-        notes.push("Kısayol oluşturulamadı.".to_string());
+        notes.push(t().n_shortcut.to_string());
     }
     // gorev her zaman yeni yola yazilir ya da silinir: eski (ornegin Masaustu'ndeki) exe'yi baslatmasin
     // shortcut: kullanici adi yonetici surecinden okunur; UAC'ye baska bir yonetici hesabi girilirse gorev o hesaba kurulur
     let user = format!("{}\\{}", std::env::var("USERDOMAIN").unwrap_or_default(), std::env::var("USERNAME").unwrap_or_default());
-    step(0.8, "Açılış ayarı yapılıyor");
+    step(0.8, t().s_autostart);
     if autostart {
         if !run_app(&exe, &["--baslangic-ac", &user]) {
-            notes.push("Açılışta başlatma ayarlanamadı; programın ayarlarından açabilirsin.".to_string());
+            notes.push(t().n_autostart.to_string());
         }
     } else {
         quiet(system32("schtasks.exe"), &["/Delete", "/TN", TASK_NAME, "/F"]); // gorev yoksa hata verir, onemsiz
     }
 
     if driver {
-        step(0.86, "Fare sürücüsü (WinUSB) kuruluyor");
+        step(0.86, t().s_driver);
         if !run_app(&exe, &["--kur"]) {
-            notes.push("Fare sürücüsü kurulamadı (fare takılı mı?). Programın ayarlarından kurabilirsin.".to_string());
+            notes.push(t().n_driver.to_string());
         }
     }
 
-    step(0.94, "MMO 7 başlatılıyor");
+    step(0.94, t().s_launch);
     if Command::new(&exe).arg("--tepsi").current_dir(dir).spawn().is_ok() {
-        notes.insert(0, "MMO 7 başlatıldı, fare tuşların hazır.".to_string());
+        notes.insert(0, t().n_started.to_string());
     } else {
-        notes.insert(0, "MMO 7 başlatılamadı; Başlat menüsünden aç.".to_string());
+        notes.insert(0, t().n_not_started.to_string());
     }
     Ok(notes)
 }
@@ -219,23 +222,21 @@ fn install(dir: &Path, desktop: bool, autostart: bool, driver: bool, step: &dyn 
 /// Kaldirma (arka planda). Klasor bu surec kapandiktan sonra silinir: bkz. remove_dir_after_exit.
 fn uninstall(dir: &Path, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String> {
     let exe = dir.join("mmo7.exe");
-    step(0.1, "Çalışan MMO 7 kapatılıyor");
+    step(0.1, t().s_stop);
     stop_app();
-    let notes = vec!["Ayarların (tuş atamaları) silinmedi.".to_string()];
+    let notes = vec![t().n_kept.to_string()];
     // program olmadan WinUSB'deki fare hareket etmez: once Windows'un normal fare surucusune dondur
-    step(0.25, "Fare normal sürücüsüne döndürülüyor");
+    step(0.25, t().s_mouse_back);
     if exe.exists() && !run_app(&exe, &["--kaldir-surucu"]) {
         // fare WinUSB'de kaldi: program silinirse imlec hic hareket etmez. Kaldirmayi durdur, programi geri baslat.
         let _ = Command::new(&exe).arg("--tepsi").current_dir(dir).spawn();
-        return Err("Fare WinUSB'den çıkarılamadı. Fare çalışmaya devam etsin diye MMO 7 kaldırılmadı. \
-                    Fareyi çıkarıp yeniden tak ve kaldırmayı tekrar dene."
-            .to_string());
+        return Err(t().e_mouse_stuck.to_string());
     }
-    step(0.45, "Açılış görevi siliniyor");
+    step(0.45, t().s_task);
     quiet(system32("schtasks.exe"), &["/Delete", "/TN", TASK_NAME, "/F"]);
-    step(0.6, "Kısayollar siliniyor");
+    step(0.6, t().s_del_shortcuts);
     powershell(&shortcut_script("remove", &exe, true));
-    step(0.85, "Program dosyaları siliniyor");
+    step(0.85, t().s_files);
     let _ = std::fs::remove_file(&exe);
     let _ = std::fs::remove_file(dir.join("mmo7.exe.new"));
     unsafe { RegDeleteKeyW(HKEY_LOCAL_MACHINE, wide(UNINSTALL_KEY).as_ptr()) };
@@ -294,6 +295,16 @@ fn load_fonts(ctx: &egui::Context) {
     add("segoe", "segoeui.ttf", FontFamily::Proportional);
     add("consolas", "consola.ttf", FontFamily::Monospace);
     add("segoe-sb", "seguisb.ttf", FontFamily::Name("bold".into()));
+    // Cince/Japonca harfler Segoe'de yok: Windows'un yazi tipi sona yedek olarak eklenir (programdaki gibi)
+    if let Some(cjk) = t().cjk {
+        let (name, file, dy) = if cjk == lang::Cjk::Ja { ("yugothic", "YuGothM.ttc", 0.2) } else { ("yahei", "msyh.ttc", 0.0) };
+        if let Ok(bytes) = std::fs::read(dir.join(file)) {
+            fonts.font_data.insert(name.into(), egui::FontData::from_owned(bytes).tweak(egui::FontTweak { y_offset_factor: dy, ..Default::default() }));
+            for fam in [FontFamily::Proportional, FontFamily::Monospace] {
+                fonts.families.entry(fam).or_default().push(name.into());
+            }
+        }
+    }
     let fallback = fonts.families[&FontFamily::Proportional].clone();
     fonts.families.entry(FontFamily::Name("bold".into())).or_default().extend(fallback);
     ctx.set_fonts(fonts);
@@ -328,7 +339,10 @@ fn button(ui: &mut Ui, text: &str, primary: bool) -> Response {
 
 /// Tum satir tiklanir: baslik, aciklama, sagda programin .toggle-switch'i.
 fn option_row(ui: &mut Ui, title: &str, desc: &str, on: &mut bool) {
-    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 68.0), Sense::click());
+    // aciklama bazi dillerde iki satir: kart yuksekligi metne gore
+    let w = ui.available_width();
+    let g = ui.painter().layout(desc.to_string(), FontId::proportional(12.5), MUTED, w - 110.0);
+    let (r, resp) = ui.allocate_exact_size(vec2(w, (48.0 + g.size().y).max(68.0)), Sense::click());
     if resp.clicked() {
         *on = !*on;
     }
@@ -336,7 +350,6 @@ fn option_row(ui: &mut Ui, title: &str, desc: &str, on: &mut bool) {
     let p = ui.painter();
     p.rect(r, 6.0, if hov { CARD_HOVER } else { CARD }, Stroke::new(1.0, if *on { PRIMARY.gamma_multiply(0.5) } else { BORDER }));
     p.text(pos2(r.left() + 18.0, r.top() + 22.0), Align2::LEFT_CENTER, title, bold(14.5), TEXT);
-    let g = p.layout(desc.to_string(), FontId::proportional(12.5), MUTED, r.width() - 110.0);
     p.galley(pos2(r.left() + 18.0, r.top() + 34.0), g, MUTED);
     let t = Rect::from_center_size(pos2(r.right() - 38.0, r.center().y), vec2(40.0, 20.0));
     p.rect_filled(t, 10.0, if *on { PRIMARY } else { Color32::from_rgb(0x44, 0x44, 0x44) });
@@ -410,7 +423,7 @@ impl Setup {
             let r = if removing { uninstall(&dir, &step) } else { install(&dir, desktop, autostart, driver, &step) };
             let mut p = out.lock().unwrap();
             p.frac = 1.0;
-            p.step = "Tamamlandı".into();
+            p.step = t().finished.into();
             p.result = Some(r);
         });
         self.shown = 0.0;
@@ -430,7 +443,7 @@ impl Setup {
                 ui.painter().image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
                 ui.add_space(8.0);
             }
-            let caption = if self.removing { "Kaldırma" } else { "Kurulum" };
+            let caption = if self.removing { t().cap_remove } else { t().cap_install };
             ui.label(egui::RichText::new(format!("M.M.O.7  ·  {caption}")).font(bold(13.0)).color(Color32::from_gray(0xbb)));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let (rect, resp) = ui.allocate_exact_size(vec2(46.0, 40.0), Sense::click());
@@ -473,34 +486,34 @@ impl Setup {
 
     fn ask_page(&mut self, ui: &mut Ui) {
         if self.removing {
-            self.header(ui, "Programı bu bilgisayardan kaldır");
+            self.header(ui, t().sub_remove);
             ui.add_space(26.0);
-            ui.label(egui::RichText::new("MMO 7 kaldırılsın mı?").font(bold(17.0)).color(TEXT));
+            ui.label(egui::RichText::new(t().remove_q).font(bold(17.0)).color(TEXT));
             ui.add_space(8.0);
-            ui.label(egui::RichText::new("Program, kısayollar ve açılış görevi silinir. Ayarların (tuş atamaları) silinmez.").size(13.5).color(MUTED));
+            ui.label(egui::RichText::new(t().remove_desc).size(13.5).color(MUTED));
         } else {
-            self.header(ui, "Fare sürücüsü ve tuş ayarları");
+            self.header(ui, t().sub_install);
             ui.add_space(24.0);
-            ui.label(egui::RichText::new("KURULUM KLASÖRÜ").font(bold(11.5)).color(MUTED));
+            ui.label(egui::RichText::new(t().folder).font(bold(11.5)).color(MUTED));
             ui.add_space(6.0);
             let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::hover());
             ui.painter().rect(r, 4.0, Color32::from_black_alpha(80), Stroke::new(1.0, Color32::from_white_alpha(26)));
             ui.painter().text(pos2(r.left() + 12.0, r.center().y), Align2::LEFT_CENTER, self.dir.display().to_string(), FontId::monospace(13.0), PRIMARY);
             ui.add_space(18.0);
-            option_row(ui, "Masaüstüne kısayol ekle", "Masaüstüne MMO 7 kısayolu konur.", &mut self.desktop);
+            option_row(ui, t().desktop, t().desktop_d, &mut self.desktop);
             ui.add_space(10.0);
-            option_row(ui, "Windows açılışında başlat", "Önerilir: yönetici olarak başlar, yönetici izniyle açılan pencerelerde de çalışır.", &mut self.autostart);
+            option_row(ui, t().autostart, t().autostart_d, &mut self.autostart);
             ui.add_space(10.0);
-            option_row(ui, "Fare sürücüsünü kur (WinUSB)", "Fare takılıysa ekstra tuşlar için gereken sürücü şimdi kurulur.", &mut self.driver);
+            option_row(ui, t().driver, t().driver_d, &mut self.driver);
         }
         let mut go = false;
         let mut cancel = false;
         ui.with_layout(Layout::bottom_up(Align::Max), |ui| {
             ui.horizontal(|ui| {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    go = button(ui, if self.removing { "Kaldır" } else { "Kur" }, true).clicked();
+                    go = button(ui, if self.removing { t().remove } else { t().install }, true).clicked();
                     ui.add_space(10.0);
-                    cancel = button(ui, "İptal", false).clicked();
+                    cancel = button(ui, t().cancel, false).clicked();
                 });
             });
         });
@@ -523,7 +536,7 @@ impl Setup {
             }
         });
         ui.with_layout(Layout::bottom_up(Align::Max), |ui| {
-            if button(ui, if ok { "Bitti" } else { "Kapat" }, ok).clicked() {
+            if button(ui, if ok { t().done } else { t().close }, ok).clicked() {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }
         });
@@ -568,13 +581,13 @@ impl eframe::App for Setup {
         egui::CentralPanel::default().frame(egui::Frame::none().fill(BG).inner_margin(28.0)).show(ctx, |ui| match &self.page {
             Page::Ask => self.ask_page(ui),
             Page::Working(_) => {
-                self.header(ui, if self.removing { "Programı bu bilgisayardan kaldır" } else { "Fare sürücüsü ve tuş ayarları" });
+                self.header(ui, if self.removing { t().sub_remove } else { t().sub_install });
                 ui.add_space(60.0);
-                let t = if self.removing { "MMO 7 kaldırılıyor…" } else { "MMO 7 kuruluyor…" };
+                let title = if self.removing { t().removing } else { t().installing };
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(t).font(bold(17.0)).color(TEXT));
+                    ui.label(egui::RichText::new(title).font(bold(17.0)).color(TEXT));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(egui::RichText::new(format!("%{:.0}", self.shown * 100.0)).font(FontId::monospace(15.0)).color(PRIMARY));
+                        ui.label(egui::RichText::new(t().pct(self.shown)).font(FontId::monospace(15.0)).color(PRIMARY));
                     });
                 });
                 ui.add_space(12.0);
@@ -583,11 +596,11 @@ impl eframe::App for Setup {
                 ui.label(egui::RichText::new(&status).size(13.5).color(MUTED));
             }
             Page::Done(notes) => {
-                let t = if self.removing { "MMO 7 kaldırıldı" } else { "Kurulum tamamlandı" };
+                let t = if self.removing { t().removed } else { t().installed };
                 self.result_page(ui, true, t, notes);
             }
             Page::Failed(e) => {
-                let t = if self.removing { "Kaldırma başarısız" } else { "Kurulum başarısız" };
+                let t = if self.removing { t().remove_failed } else { t().install_failed };
                 self.result_page(ui, false, t, &[e.clone()]);
             }
         });
@@ -604,7 +617,7 @@ fn main() {
     let dir = match install_dir() {
         Ok(d) => d,
         Err(e) => {
-            message(&format!("Hata: {e}"), MB_OK | MB_ICONERROR);
+            message(&format!("{}: {e}", t().e_error), MB_OK | MB_ICONERROR);
             std::process::exit(1);
         }
     };
@@ -612,7 +625,7 @@ fn main() {
         let i = i.to_rgba8();
         egui::IconData { width: i.width(), height: i.height(), rgba: i.into_raw() }
     });
-    let mut viewport = egui::ViewportBuilder::default().with_title(TITLE).with_decorations(false).with_resizable(false).with_inner_size([600.0, 560.0]);
+    let mut viewport = egui::ViewportBuilder::default().with_title(t().window_title).with_decorations(false).with_resizable(false).with_inner_size([600.0, 560.0]);
     if let Some(icon) = icon {
         viewport = viewport.with_icon(icon);
     }
@@ -620,7 +633,7 @@ fn main() {
     let removed = Arc::new(AtomicBool::new(false));
     let (d, flag) = (dir.clone(), removed.clone());
     if let Err(e) = eframe::run_native(TITLE, options, Box::new(move |cc| Ok(Box::new(Setup::new(&cc.egui_ctx, removing, d, flag))))) {
-        message(&format!("Kurulum penceresi açılamadı: {e}"), MB_OK | MB_ICONERROR);
+        message(&format!("{}: {e}", t().e_window), MB_OK | MB_ICONERROR);
         std::process::exit(1);
     }
     if removed.load(Ordering::SeqCst) {

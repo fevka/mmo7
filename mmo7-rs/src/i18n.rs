@@ -149,8 +149,15 @@ pub struct T {
     pub profile_dpi: &'static str,
     pub profile_dpi_hint: &'static str,
     pub dpi_keep: &'static str,
-    pub next_profile: &'static str,
     pub preset_kept: &'static str,
+    pub favorite: &'static str,
+    pub favorite_hint: &'static str,
+    pub side_button: &'static str,
+    pub side_button_hint: &'static str,
+    pub side_picker: &'static str,
+    pub side_favorites: &'static str,
+    pub side_next: &'static str,
+    pub picker_title: &'static str,
     /// Fare tuslarinin adlari, BUTTON_NUMBERS sirasiyla
     pub buttons: [&'static str; 18],
     /// Hazir profillerdeki eylem adlari: (Ingilizce ad, bu dildeki ad). Ingilizcede bos.
@@ -211,6 +218,25 @@ impl Lang {
         }
     }
 
+    /// Ekranda gosterilecek profil adi: ilk profilin herhangi bir dildeki adi ("Varsayılan", "Default"...)
+    /// secili dilde gosterilir. Dosya adi ve kurallar degismez; yalniz gorunen ad.
+    pub fn profile_label(self, name: &str) -> &str {
+        if Lang::ALL.iter().any(|l| l.default_profile() == name) {
+            self.default_profile()
+        } else if name == "Tarayıcı" {
+            // hazir tarayici profilinin dosya adi Turkce kaldi (kurallar bu ada bagli); gorunen ad cevrilir
+            match self {
+                Lang::Tr => "Tarayıcı",
+                Lang::En | Lang::De => "Browser",
+                Lang::Es => "Navegador",
+                Lang::Zh => "浏览器",
+                Lang::Ja => "ブラウザー",
+            }
+        } else {
+            name
+        }
+    }
+
     /// Fare tusu adi
     pub fn button(self, n: u32) -> &'static str {
         BUTTON_NUMBERS.iter().position(|&b| b == n).map_or("?", |i| self.t().buttons[i])
@@ -256,6 +282,14 @@ pub fn save(lang: Lang) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_profile_shown_in_ui_language() {
+        assert_eq!(Lang::En.profile_label("Varsayılan"), "Default");
+        assert_eq!(Lang::Tr.profile_label("Default"), "Varsayılan");
+        assert_eq!(Lang::En.profile_label("Oyun"), "Oyun");
+        assert_eq!(Lang::En.profile_label("Tarayıcı"), "Browser");
+    }
 
     #[test]
     fn every_language_is_complete() {

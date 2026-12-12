@@ -26,6 +26,23 @@ pub struct AutoProfiles {
     /// Profil adi -> genel kisayol ("ctrl+alt+1"); tepsi RegisterHotKey ile kaydeder
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub hotkeys: std::collections::BTreeMap<String, String>,
+    /// Favori profiller (sag yan tus favoriler arasinda gezer; secme penceresinde ustte)
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub favorites: Vec<String>,
+    #[serde(default)]
+    pub side_button: SideAction,
+}
+
+/// Sag yan tus (19) kisayolsuzken ne yapar.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub enum SideAction {
+    /// imlecin yaninda kucuk profil secme penceresi
+    #[default]
+    Picker,
+    /// yalniz favori profiller arasinda sirayla (favori yoksa hepsi)
+    Favorites,
+    /// tum profiller arasinda sirayla
+    Next,
 }
 
 fn yes() -> bool {
@@ -34,7 +51,7 @@ fn yes() -> bool {
 
 impl Default for AutoProfiles {
     fn default() -> Self {
-        AutoProfiles { enabled: true, default_profile: String::new(), rules: vec![], hotkeys: Default::default() }
+        AutoProfiles { enabled: true, default_profile: String::new(), rules: vec![], hotkeys: Default::default(), favorites: vec![], side_button: SideAction::default() }
     }
 }
 
@@ -64,6 +81,7 @@ impl AutoProfiles {
         let before = self.clone();
         self.rules.retain(|r| !r.profile.eq_ignore_ascii_case(name));
         self.hotkeys.retain(|p, _| !p.eq_ignore_ascii_case(name));
+        self.favorites.retain(|p| !p.eq_ignore_ascii_case(name));
         if self.default_profile.eq_ignore_ascii_case(name) {
             self.default_profile.clear();
         }
@@ -143,7 +161,7 @@ mod tests {
             enabled: true,
             default_profile: "Varsayılan".into(),
             rules: vec![Rule { exe: "Wow.exe".into(), profile: "WoW".into(), mode: Some(1) }],
-            hotkeys: Default::default(),
+            ..Default::default()
         };
         assert_eq!(a.target("WOW.EXE"), Some(("WoW".into(), Some(1))));
         assert_eq!(a.target("chrome.exe"), Some(("Varsayılan".into(), None)));
@@ -159,9 +177,10 @@ mod tests {
         a.rules.push(Rule { exe: "Wow.exe".into(), profile: "wow".into(), mode: None });
         a.rules.push(Rule { exe: "Code.exe".into(), profile: "Kod".into(), mode: None });
         a.hotkeys.insert("WoW".into(), "ctrl+alt+1".into());
+        a.favorites.push("wow".into());
         assert!(a.forget_profile("WoW"));
         assert_eq!(a.rules.len(), 1);
-        assert!(a.hotkeys.is_empty() && a.default_profile.is_empty());
+        assert!(a.hotkeys.is_empty() && a.default_profile.is_empty() && a.favorites.is_empty());
         assert!(!a.forget_profile("WoW"));
     }
 

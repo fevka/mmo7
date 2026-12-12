@@ -44,6 +44,13 @@ fn main() {
         driver::log(&format!("acilista baslatma ({user:?}): {r:?}"));
         std::process::exit(if r.is_ok() { 0 } else { 2 });
     }
+    if args.iter().any(|a| a == "--profil-sec") {
+        // sag yan tus: kucuk profil secme penceresi
+        if let Err(e) = gui::run_picker() {
+            driver::log(&format!("profil secme penceresi: {e}"));
+        }
+        return;
+    }
     let result = if args.iter().any(|a| a == "--tepsi") {
         // acilis gorevi ve kurulum: yalniz surucu + tepsi simgesi
         match sys::take_driver_lock() {

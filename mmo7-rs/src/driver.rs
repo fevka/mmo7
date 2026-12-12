@@ -124,10 +124,27 @@ fn next_name<'a>(names: &'a [String], current: &str) -> Option<&'a String> {
     names.get(i)
 }
 
+/// Gezilecek profiller: favoriler (sirasi profil listesindeki gibi); favori yoksa hepsi.
+fn cycle_list(names: Vec<String>, favorites: &[String]) -> Vec<String> {
+    let favs: Vec<String> = names.iter().filter(|n| favorites.iter().any(|f| f.eq_ignore_ascii_case(n))).cloned().collect();
+    if favs.is_empty() { names } else { favs }
+}
+
+/// Sag yan tus (kisayolsuz): ayara gore secme penceresi ya da siradaki profil.
+fn side_button() {
+    use crate::auto::{AutoProfiles, SideAction};
+    let auto = AutoProfiles::load();
+    match auto.side_button {
+        SideAction::Picker => crate::sys::toggle_picker(),
+        SideAction::Favorites => next_profile(&auto.favorites),
+        SideAction::Next => next_profile(&[]),
+    }
+}
+
 /// Siradaki profili etkinlestirir; surucu bir sonraki raporda okur (tepsi menusu 500 ms icinde gorur).
-fn next_profile() {
+fn next_profile(favorites: &[String]) {
     let p = crate::profiles::Profiles::standard();
-    let names = p.list();
+    let names = cycle_list(p.list(), favorites);
     let Some(name) = next_name(&names, &p.active()).cloned() else { return };
     match p.activate(&name) {
         Ok(_) => {
@@ -411,7 +428,7 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
             }
             prev = rep.buttons;
             if cycle {
-                next_profile();
+                side_button();
             }
         }
         Ok(())
@@ -434,6 +451,9 @@ mod tests {
         assert_eq!(next_name(&names, "C").unwrap(), "A"); // sondan basa
         assert_eq!(next_name(&names, "yok").unwrap(), "A");
         assert!(next_name(&[], "A").is_none());
+        // favoriler: listedeki sirayla; favori yoksa hepsi
+        assert_eq!(cycle_list(names.clone(), &["c".into(), "A".into()]), vec!["A".to_string(), "C".to_string()]);
+        assert_eq!(cycle_list(names.clone(), &["yok".into()]), names);
     }
 
     #[test]
