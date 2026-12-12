@@ -32,12 +32,12 @@
   <div class="card auto">
     <h3><span class="badge">RECOMENDADO</span>A) Instalador</h3>
     <ol>
-      <li>Conecta el MMO 7 y ejecuta <code>MMO7-Kurulum.exe</code>. Windows pide permiso de administrador; haz clic en <b>Sí</b>.</li>
+      <li>Conecta el MMO 7 y ejecuta <code>MMO7-Setup.exe</code>. Windows pide permiso de administrador; haz clic en <b>Sí</b>.</li>
       <li>Marca las opciones: <b>Crear acceso directo en el escritorio</b>, <b>Iniciar con Windows</b>, <b>Instalar el controlador del ratón (WinUSB)</b>. Las tres vienen marcadas.</li>
       <li>Pulsa <b>Instalar</b>. El programa se instala en <code>C:\Program Files\MMO7</code>, se añade un acceso directo al menú Inicio y el programa se inicia.</li>
       <li>El ratón vuelve a moverse en unos segundos. Listo.</li>
     </ol>
-    <p style="color:var(--muted);margin-bottom:0">Si el ratón no está conectado durante la instalación, el controlador no se instala; usa después la opción B. El programa y su desinstalador aparecen como "MMO 7" en <i>Configuración → Aplicaciones</i>. Las ventanas del instalador solo están en turco.</p>
+    <p style="color:var(--muted);margin-bottom:0">Si el ratón no está conectado durante la instalación, el controlador no se instala; usa después la opción B. El programa y su desinstalador aparecen como "MMO 7" en <i>Configuración → Aplicaciones</i>. El instalador usa el idioma del programa (la primera vez, el idioma de Windows).</p>
   </div>
 
   <div class="card">
@@ -154,7 +154,7 @@
     <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>Perfiles (<code>.json</code>, <code>.pr0</code>)</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Copia de trabajo del perfil activo (la que lee el controlador)</td></tr>
     <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>Reglas del perfil automático</td></tr>
-    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Posiciones de los puntos en el dibujo</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout_v2.json</code></td><td>Posiciones de los puntos en el dibujo</td></tr>
     <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Idioma elegido</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Registro (para solucionar problemas)</td></tr>
   </table>

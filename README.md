@@ -14,12 +14,16 @@ Key manager, driver setup and WoW addon for the **Mad Catz M.M.O.7** mouse. No o
 - **DPI level per profile.** The current level is read straight from the mouse.
 - **6 languages:** English, Turkish, German, Spanish, Simplified Chinese and Japanese. The installer uses the same languages.
 
+## Download
+
+Get `MMO7-Setup.exe` from the [Releases](https://github.com/fevka/mmo7/releases) page, plug in the mouse and run it. The WoW addon is attached to the same release as a zip.
+
 ## Folders
 
 | Folder | Contents |
 |---|---|
 | `mmo7-rs/` | The main program (`mmo7.exe`): reads the mouse through WinUSB, turns buttons into keyboard shortcuts, settings window and tray icon. |
-| `mmo7-setup/` | The installer (`MMO7-Kurulum.exe`): installs to Program Files, desktop shortcut and start-with-Windows options, uninstall. |
+| `mmo7-setup/` | The installer (`MMO7-Setup.exe`): installs to Program Files, desktop shortcut and start-with-Windows options, uninstall. |
 | `addon/Cyborg-MMO7-Reborn/` | WoW addon: spells, macros and items are assigned to mouse buttons. |
 
 ## Building
@@ -31,7 +35,7 @@ cd mmo7-rs; cargo build --release
 cd ..\mmo7-setup; cargo build --release
 ```
 
-Output: `mmo7-setup\target\release\MMO7-Kurulum.exe`
+Output: `mmo7-setup\target\release\MMO7-Setup.exe`
 
 Tests:
 

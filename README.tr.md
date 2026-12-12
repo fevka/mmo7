@@ -14,12 +14,16 @@
 - **Profile göre DPI kademesi.** O anki kademe doğrudan fareden okunur.
 - **6 dil:** İngilizce, Türkçe, Almanca, İspanyolca, Basitleştirilmiş Çince ve Japonca. Kurulum da aynı dilleri kullanır.
 
+## İndirme
+
+`MMO7-Setup.exe`'yi [Releases](https://github.com/fevka/mmo7/releases) sayfasından indir, fareyi tak ve çalıştır. WoW eklentisi aynı sürüme zip olarak eklidir.
+
 ## Klasörler
 
 | Klasör | İçerik |
 |---|---|
 | `mmo7-rs/` | Asıl program (`mmo7.exe`): fareyi WinUSB ile okur, tuşları klavye kısayoluna çevirir, ayar penceresi ve tepsi simgesi. |
-| `mmo7-setup/` | Kurulum programı (`MMO7-Kurulum.exe`): Program Files'a kurar, masaüstü kısayolu ve açılışta başlatma seçenekleri, kaldırma. |
+| `mmo7-setup/` | Kurulum programı (`MMO7-Setup.exe`): Program Files'a kurar, masaüstü kısayolu ve açılışta başlatma seçenekleri, kaldırma. |
 | `addon/Cyborg-MMO7-Reborn/` | WoW eklentisi: fare tuşlarına büyü, makro ve eşya atanır. |
 
 ## Derleme
@@ -31,7 +35,7 @@ cd mmo7-rs; cargo build --release
 cd ..\mmo7-setup; cargo build --release
 ```
 
-Çıktı: `mmo7-setup\target\release\MMO7-Kurulum.exe`
+Çıktı: `mmo7-setup\target\release\MMO7-Setup.exe`
 
 Testler:
 

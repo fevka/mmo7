@@ -32,12 +32,12 @@
   <div class="card auto">
     <h3><span class="badge">おすすめ</span>A) インストーラー</h3>
     <ol>
-      <li>MMO 7 を接続し、<code>MMO7-Kurulum.exe</code> を実行します。Windows が管理者権限を求めるので、<b>はい</b>をクリックします。</li>
+      <li>MMO 7 を接続し、<code>MMO7-Setup.exe</code> を実行します。Windows が管理者権限を求めるので、<b>はい</b>をクリックします。</li>
       <li>オプションにチェックを入れます：<b>デスクトップにショートカットを追加</b>、<b>Windows の起動時に開始</b>、<b>マウスドライバー（WinUSB）をインストール</b>。3 つとも最初からチェックされています。</li>
       <li><b>インストール</b>を押します。プログラムが <code>C:\Program Files\MMO7</code> にインストールされ、スタートメニューにショートカットが追加されて、プログラムが起動します。</li>
       <li>数秒でマウスが再び動きます。完了です。</li>
     </ol>
-    <p style="color:var(--muted);margin-bottom:0">セットアップ中にマウスが接続されていないとドライバーはインストールされません。その場合は後で方法 B を使ってください。プログラムとアンインストーラーは <i>設定 → アプリ</i> に「MMO 7」として表示されます。インストーラーの画面はトルコ語のみです。</p>
+    <p style="color:var(--muted);margin-bottom:0">セットアップ中にマウスが接続されていないとドライバーはインストールされません。その場合は後で方法 B を使ってください。プログラムとアンインストーラーは <i>設定 → アプリ</i> に「MMO 7」として表示されます。インストーラーはプログラムの言語（初回は Windows の言語）で表示されます。</p>
   </div>
 
   <div class="card">
@@ -154,7 +154,7 @@
     <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>プロファイル（<code>.json</code>、<code>.pr0</code>）</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>使用中のプロファイルの作業用コピー（ドライバーが読み込みます）</td></tr>
     <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>自動プロファイルのルール</td></tr>
-    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>図の上の点の位置</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout_v2.json</code></td><td>図の上の点の位置</td></tr>
     <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>言語の選択</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>ログ（トラブルシューティング用）</td></tr>
   </table>

@@ -14,12 +14,16 @@ Gestor de teclas, instalación del controlador y addon de WoW para el ratón **M
 - **Nivel de DPI por perfil.** El nivel actual se lee directamente del ratón.
 - **6 idiomas:** inglés, turco, alemán, español, chino simplificado y japonés. El instalador usa los mismos idiomas.
 
+## Descarga
+
+Descarga `MMO7-Setup.exe` desde la página [Releases](https://github.com/fevka/mmo7/releases), conecta el ratón y ejecútalo. El addon de WoW va adjunto a la misma versión como zip.
+
 ## Carpetas
 
 | Carpeta | Contenido |
 |---|---|
 | `mmo7-rs/` | El programa principal (`mmo7.exe`): lee el ratón mediante WinUSB, convierte los botones en atajos de teclado, ventana de ajustes e icono de la bandeja. |
-| `mmo7-setup/` | El instalador (`MMO7-Kurulum.exe`): instala en Program Files, opciones de acceso directo en el escritorio e inicio con Windows, desinstalación. |
+| `mmo7-setup/` | El instalador (`MMO7-Setup.exe`): instala en Program Files, opciones de acceso directo en el escritorio e inicio con Windows, desinstalación. |
 | `addon/Cyborg-MMO7-Reborn/` | Addon de WoW: asigna hechizos, macros y objetos a los botones del ratón. |
 
 ## Compilación
@@ -31,7 +35,7 @@ cd mmo7-rs; cargo build --release
 cd ..\mmo7-setup; cargo build --release
 ```
 
-Resultado: `mmo7-setup\target\release\MMO7-Kurulum.exe`
+Resultado: `mmo7-setup\target\release\MMO7-Setup.exe`
 
 Pruebas:
 

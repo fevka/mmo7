@@ -32,12 +32,12 @@
   <div class="card auto">
     <h3><span class="badge">EMPFOHLEN</span>A) Installationsprogramm</h3>
     <ol>
-      <li>Schließe die MMO 7 an und starte <code>MMO7-Kurulum.exe</code>. Windows fragt nach Administratorrechten; klicke auf <b>Ja</b>.</li>
+      <li>Schließe die MMO 7 an und starte <code>MMO7-Setup.exe</code>. Windows fragt nach Administratorrechten; klicke auf <b>Ja</b>.</li>
       <li>Hake die Optionen an: <b>Desktopverknüpfung erstellen</b>, <b>Mit Windows starten</b>, <b>Maustreiber installieren (WinUSB)</b>. Alle drei sind bereits angehakt.</li>
       <li>Klicke auf <b>Installieren</b>. Das Programm wird nach <code>C:\Program Files\MMO7</code> installiert, eine Startmenü-Verknüpfung wird angelegt und das Programm startet.</li>
       <li>Nach wenigen Sekunden bewegt sich die Maus wieder. Fertig.</li>
     </ol>
-    <p style="color:var(--muted);margin-bottom:0">Ist die Maus bei der Installation nicht angeschlossen, wird der Treiber nicht installiert; nutze danach Weg B. Das Programm und sein Deinstallationsprogramm erscheinen als „MMO 7“ unter <i>Einstellungen → Apps</i>. Die Fenster des Installationsprogramms gibt es nur auf Türkisch.</p>
+    <p style="color:var(--muted);margin-bottom:0">Ist die Maus bei der Installation nicht angeschlossen, wird der Treiber nicht installiert; nutze danach Weg B. Das Programm und sein Deinstallationsprogramm erscheinen als „MMO 7“ unter <i>Einstellungen → Apps</i>. Das Installationsprogramm nutzt die Sprache des Programms (beim ersten Mal die Sprache von Windows).</p>
   </div>
 
   <div class="card">
@@ -154,7 +154,7 @@
     <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>Profile (<code>.json</code>, <code>.pr0</code>)</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Arbeitskopie des aktiven Profils (der Treiber liest diese Datei)</td></tr>
     <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>Regeln für das Auto-Profil</td></tr>
-    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Positionen der Punkte auf der Zeichnung</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout_v2.json</code></td><td>Positionen der Punkte auf der Zeichnung</td></tr>
     <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Gewählte Sprache</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Protokoll (zur Fehlerbehebung)</td></tr>
   </table>

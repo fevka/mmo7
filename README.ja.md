@@ -14,12 +14,16 @@
 - **プロファイルごとの DPI レベル。** 現在のレベルはマウスから直接読み取ります。
 - **6 言語：** 英語、トルコ語、ドイツ語、スペイン語、簡体字中国語、日本語。インストーラーも同じ言語に対応しています。
 
+## ダウンロード
+
+[Releases](https://github.com/fevka/mmo7/releases) ページから `MMO7-Setup.exe` をダウンロードし、マウスを接続して実行します。WoW アドオンは同じリリースに zip で添付されています。
+
 ## フォルダー
 
 | フォルダー | 内容 |
 |---|---|
 | `mmo7-rs/` | 本体プログラム（`mmo7.exe`）：WinUSB でマウスを読み取り、ボタンをキーボードショートカットに変換します。設定ウィンドウとトレイアイコン。 |
-| `mmo7-setup/` | インストーラー（`MMO7-Kurulum.exe`）：Program Files へのインストール、デスクトップショートカットと Windows 起動時の自動起動オプション、アンインストール。 |
+| `mmo7-setup/` | インストーラー（`MMO7-Setup.exe`）：Program Files へのインストール、デスクトップショートカットと Windows 起動時の自動起動オプション、アンインストール。 |
 | `addon/Cyborg-MMO7-Reborn/` | WoW アドオン：呪文、マクロ、アイテムをマウスボタンに割り当てます。 |
 
 ## ビルド
@@ -31,7 +35,7 @@ cd mmo7-rs; cargo build --release
 cd ..\mmo7-setup; cargo build --release
 ```
 
-出力：`mmo7-setup\target\release\MMO7-Kurulum.exe`
+出力：`mmo7-setup\target\release\MMO7-Setup.exe`
 
 テスト：
 

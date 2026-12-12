@@ -32,12 +32,12 @@
   <div class="card auto">
     <h3><span class="badge">RECOMMENDED</span>A) Installer</h3>
     <ol>
-      <li>Plug in the MMO 7 and run <code>MMO7-Kurulum.exe</code>. Windows asks for administrator permission; click <b>Yes</b>.</li>
+      <li>Plug in the MMO 7 and run <code>MMO7-Setup.exe</code>. Windows asks for administrator permission; click <b>Yes</b>.</li>
       <li>Tick the options: <b>Add desktop shortcut</b>, <b>Start with Windows</b>, <b>Install the mouse driver (WinUSB)</b>. All three start ticked.</li>
       <li>Press <b>Install</b>. The program is installed to <code>C:\Program Files\MMO7</code>, a Start menu shortcut is added and the program starts.</li>
       <li>The mouse moves again within a few seconds. Done.</li>
     </ol>
-    <p style="color:var(--muted);margin-bottom:0">If the mouse is not plugged in during setup, the driver is not installed; use way B afterwards. The program and its uninstaller appear as "MMO 7" in <i>Settings → Apps</i>. The installer's windows are in Turkish only.</p>
+    <p style="color:var(--muted);margin-bottom:0">If the mouse is not plugged in during setup, the driver is not installed; use way B afterwards. The program and its uninstaller appear as "MMO 7" in <i>Settings → Apps</i>. The installer uses the program's language (or Windows' language the first time).</p>
   </div>
 
   <div class="card">
@@ -154,7 +154,7 @@
     <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>Profiles (<code>.json</code>, <code>.pr0</code>)</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Working copy of the active profile (the driver reads this)</td></tr>
     <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>Auto profile rules</td></tr>
-    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Dot positions on the drawing</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout_v2.json</code></td><td>Dot positions on the drawing</td></tr>
     <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Language choice</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Log (for troubleshooting)</td></tr>
   </table>

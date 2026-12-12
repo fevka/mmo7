@@ -14,12 +14,16 @@ Tastenbelegung, Treibereinrichtung und WoW-Addon für die Maus **Mad Catz M.M.O.
 - **DPI-Stufe pro Profil.** Die aktuelle Stufe wird direkt von der Maus gelesen.
 - **6 Sprachen:** Englisch, Türkisch, Deutsch, Spanisch, vereinfachtes Chinesisch und Japanisch. Das Installationsprogramm nutzt dieselben Sprachen.
 
+## Download
+
+Lade `MMO7-Setup.exe` von der Seite [Releases](https://github.com/fevka/mmo7/releases) herunter, schließe die Maus an und starte die Datei. Das WoW-Addon liegt derselben Version als ZIP bei.
+
 ## Ordner
 
 | Ordner | Inhalt |
 |---|---|
 | `mmo7-rs/` | Das Hauptprogramm (`mmo7.exe`): liest die Maus über WinUSB, wandelt Tasten in Tastenkürzel um, Einstellungsfenster und Taskleistensymbol. |
-| `mmo7-setup/` | Das Installationsprogramm (`MMO7-Kurulum.exe`): installiert nach Program Files, Optionen für Desktopverknüpfung und Autostart, Deinstallation. |
+| `mmo7-setup/` | Das Installationsprogramm (`MMO7-Setup.exe`): installiert nach Program Files, Optionen für Desktopverknüpfung und Autostart, Deinstallation. |
 | `addon/Cyborg-MMO7-Reborn/` | WoW-Addon: Zauber, Makros und Gegenstände werden Maustasten zugewiesen. |
 
 ## Erstellen
@@ -31,7 +35,7 @@ cd mmo7-rs; cargo build --release
 cd ..\mmo7-setup; cargo build --release
 ```
 
-Ergebnis: `mmo7-setup\target\release\MMO7-Kurulum.exe`
+Ergebnis: `mmo7-setup\target\release\MMO7-Setup.exe`
 
 Tests:
 

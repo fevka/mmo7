@@ -14,12 +14,16 @@
 - **每个配置文件的 DPI 档位。** 当前档位直接从鼠标读取。
 - **6 种语言：** 英语、土耳其语、德语、西班牙语、简体中文和日语。安装程序使用相同的语言。
 
+## 下载
+
+从 [Releases](https://github.com/fevka/mmo7/releases) 页面下载 `MMO7-Setup.exe`，连接鼠标后运行。魔兽世界插件以 zip 形式附在同一版本中。
+
 ## 文件夹
 
 | 文件夹 | 内容 |
 |---|---|
 | `mmo7-rs/` | 主程序（`mmo7.exe`）：通过 WinUSB 读取鼠标，将按键转换为键盘快捷键，包含设置窗口和托盘图标。 |
-| `mmo7-setup/` | 安装程序（`MMO7-Kurulum.exe`）：安装到 Program Files，提供桌面快捷方式和开机启动选项，以及卸载。 |
+| `mmo7-setup/` | 安装程序（`MMO7-Setup.exe`）：安装到 Program Files，提供桌面快捷方式和开机启动选项，以及卸载。 |
 | `addon/Cyborg-MMO7-Reborn/` | 魔兽世界插件：将法术、宏和物品分配到鼠标按键。 |
 
 ## 构建
@@ -31,7 +35,7 @@ cd mmo7-rs; cargo build --release
 cd ..\mmo7-setup; cargo build --release
 ```
 
-输出：`mmo7-setup\target\release\MMO7-Kurulum.exe`
+输出：`mmo7-setup\target\release\MMO7-Setup.exe`
 
 测试：
 

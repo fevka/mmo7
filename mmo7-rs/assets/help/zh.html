@@ -32,12 +32,12 @@
   <div class="card auto">
     <h3><span class="badge">推荐</span>A) 安装程序</h3>
     <ol>
-      <li>连接 MMO 7，然后运行 <code>MMO7-Kurulum.exe</code>。Windows 会请求管理员权限，请点击<b>是</b>。</li>
+      <li>连接 MMO 7，然后运行 <code>MMO7-Setup.exe</code>。Windows 会请求管理员权限，请点击<b>是</b>。</li>
       <li>勾选以下选项：<b>添加桌面快捷方式</b>、<b>随 Windows 启动</b>、<b>安装鼠标驱动（WinUSB）</b>。这三项默认均已勾选。</li>
       <li>点击<b>安装</b>。程序将安装到 <code>C:\Program Files\MMO7</code>，同时添加“开始”菜单快捷方式并启动程序。</li>
       <li>几秒钟内鼠标即可恢复移动。完成。</li>
     </ol>
-    <p style="color:var(--muted);margin-bottom:0">如果安装时未连接鼠标，则不会安装驱动；之后请使用方法 B。程序及其卸载程序在<i>设置 → 应用</i>中显示为“MMO 7”。安装程序的界面仅提供土耳其语。</p>
+    <p style="color:var(--muted);margin-bottom:0">如果安装时未连接鼠标，则不会安装驱动；之后请使用方法 B。程序及其卸载程序在<i>设置 → 应用</i>中显示为“MMO 7”。安装程序使用程序的语言（首次安装时使用 Windows 的语言）。</p>
   </div>
 
   <div class="card">
@@ -154,7 +154,7 @@
     <tr><td><code>%APPDATA%\MMO7\profiles\</code></td><td>配置文件（<code>.json</code>、<code>.pr0</code>）</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>当前配置文件的工作副本（驱动读取此文件）</td></tr>
     <tr><td><code>%APPDATA%\MMO7\auto_profiles.json</code></td><td>自动配置文件规则</td></tr>
-    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>图中圆点的位置</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout_v2.json</code></td><td>图中圆点的位置</td></tr>
     <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>语言选择</td></tr>
     <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>日志（用于故障排除）</td></tr>
   </table>
