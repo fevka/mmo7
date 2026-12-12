@@ -1257,7 +1257,7 @@ impl App {
         }
         let t_ = self.t();
         let screen = ctx.screen_rect();
-        let w = 520.0;
+        let w = 640.0f32.min(screen.width() - 40.0);
         let x = screen.right() - w * ease;
         let panel = Rect::from_min_max(pos2(x, screen.top() + 1.0), pos2(x + w - 1.0, screen.bottom() - 1.0));
         let mut close = false;
@@ -1480,32 +1480,6 @@ impl App {
                 save_as = button(ui, t.save_as, Kind::Normal).clicked();
                 ui.add_enabled_ui(names.len() > 1, |ui| delete = button(ui, t.delete, Kind::Normal).clicked());
             });
-            ui.add_space(14.0);
-            // diger ayar satirlari gibi: solda ad + aciklama, sagda (sagdan sola) dugmeler ve o anki kisayol
-            row(ui, t.hotkey, Some(t.hotkey_hint), 300.0, |ui| {
-                ui.spacing_mut().interact_size.y = 32.0;
-                ui.add_enabled_ui(!hotkey.is_empty(), |ui| clear_hotkey = button(ui, t.clear, Kind::Normal).clicked());
-                set_hotkey = button(ui, t.set_key, Kind::Normal).clicked();
-                ui.add_space(6.0);
-                let (text, col) = if hotkey.is_empty() { (t.hotkey_none.to_string(), MUTED) } else { (hotkey.to_uppercase(), PRIMARY) };
-                ui.label(egui::RichText::new(text).font(bold(14.0)).color(col));
-            });
-            ui.add_space(14.0);
-            row(ui, t.favorite, Some(t.favorite_hint), 300.0, |ui| {
-                toggle_fav = toggle(ui, is_fav).clicked();
-            });
-            ui.add_space(14.0);
-            row(ui, t.side_button, Some(t.side_button_hint), 300.0, |ui| {
-                ui.spacing_mut().interact_size.y = 32.0;
-                egui::ComboBox::from_id_salt("side_button").width(260.0).selected_text(side_text(t, side)).show_ui(ui, |ui| {
-                    use crate::auto::SideAction::*;
-                    for s in [Picker, Favorites, Next] {
-                        if ui.selectable_label(s == side, side_text(t, s)).clicked() {
-                            new_side = Some(s);
-                        }
-                    }
-                });
-            });
             if let Some((name, _, focus)) = &mut self.name_edit {
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
@@ -1539,6 +1513,35 @@ impl App {
                 if button(ui, t.open_folder, Kind::Normal).clicked() {
                     sys::open(&self.profiles.dir());
                 }
+            });
+        });
+        // secili profilin kendi ayarlari
+        section(ui, &format!("{} · {}", t.sec_this_profile, self.lang.profile_label(&self.profile)), |ui| {
+            // solda ad + aciklama, sagda (sagdan sola) dugmeler ve o anki kisayol
+            row(ui, t.hotkey, Some(t.hotkey_hint), 240.0, |ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                ui.add_enabled_ui(!hotkey.is_empty(), |ui| clear_hotkey = button(ui, t.clear, Kind::Normal).clicked());
+                set_hotkey = button(ui, t.set_key, Kind::Normal).clicked();
+                ui.add_space(6.0);
+                let (text, col) = if hotkey.is_empty() { (t.hotkey_none.to_string(), MUTED) } else { (hotkey.to_uppercase(), PRIMARY) };
+                ui.label(egui::RichText::new(text).font(bold(14.0)).color(col));
+            });
+            divider(ui);
+            row(ui, t.favorite, Some(t.favorite_hint), 60.0, |ui| {
+                toggle_fav = toggle(ui, is_fav).clicked();
+            });
+        });
+        section(ui, t.side_button, |ui| {
+            row(ui, t.side_button_hint, None, 250.0, |ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                egui::ComboBox::from_id_salt("side_button").width(240.0).selected_text(side_text(t, side)).show_ui(ui, |ui| {
+                    use crate::auto::SideAction::*;
+                    for s in [Picker, Favorites, Next] {
+                        if ui.selectable_label(s == side, side_text(t, s)).clicked() {
+                            new_side = Some(s);
+                        }
+                    }
+                });
             });
         });
         if set_hotkey {

@@ -91,6 +91,7 @@ pub struct T {
     pub speed_hint: &'static str,
     pub reset: &'static str,
     pub sec_profile: &'static str,
+    pub sec_this_profile: &'static str,
     pub profile_hint: &'static str,
     pub sec_driver: &'static str,
     pub drv_ready: &'static str,
