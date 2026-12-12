@@ -192,9 +192,14 @@ enum Kind {
 
 /// arcadium .btn / .btn.primary
 fn button(ui: &mut Ui, text: &str, kind: Kind) -> Response {
+    button_w(ui, text, kind, None)
+}
+
+/// `width` verilirse dugme o genislikte (yazi sigmazsa yaziya gore genisler)
+fn button_w(ui: &mut Ui, text: &str, kind: Kind, width: Option<f32>) -> Response {
     let font = FontId::proportional(13.5);
-    let w = ui.painter().layout_no_wrap(text.to_string(), font.clone(), TEXT).size().x;
-    let (rect, resp) = ui.allocate_exact_size(vec2(w + 28.0, 32.0), Sense::click());
+    let w = ui.painter().layout_no_wrap(text.to_string(), font.clone(), TEXT).size().x + 28.0;
+    let (rect, resp) = ui.allocate_exact_size(vec2(width.map_or(w, |x| x.max(w)), 32.0), Sense::click());
     let on = ui.is_enabled();
     let hov = on && resp.hovered();
     let (fill, fg) = match kind {
@@ -203,10 +208,66 @@ fn button(ui: &mut Ui, text: &str, kind: Kind) -> Response {
         Kind::Normal => (if hov { Color32::from_rgb(0x44, 0x44, 0x44) } else { BORDER }, if on { Color32::WHITE } else { Color32::from_gray(0x66) }),
     };
     if hov && kind == Kind::Primary {
-        ui.painter().add(egui::epaint::Shadow { offset: vec2(0.0, 0.0), blur: 14.0, spread: 0.0, color: glow() }.as_shape(rect, Rounding::same(4.0)));
+        ui.painter().add(egui::epaint::Shadow { offset: vec2(0.0, 0.0), blur: 14.0, spread: 0.0, color: glow() }.as_shape(rect, Rounding::same(8.0)));
     }
-    ui.painter().rect_filled(rect, 4.0, fill);
+    ui.painter().rect_filled(rect, 8.0, fill);
     ui.painter().text(rect.center(), Align2::CENTER_CENTER, text, font, fg);
+    if on { resp.on_hover_cursor(CursorIcon::PointingHand) } else { resp }
+}
+
+/// Satiri esit genislikte dugmelerle doldurur; tiklanan dugmenin sirasi.
+fn button_row(ui: &mut Ui, labels: &[&str]) -> Option<usize> {
+    let gap = 8.0;
+    let w = (ui.available_width() - gap * (labels.len() as f32 - 1.0)) / labels.len() as f32;
+    let mut hit = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        for (i, l) in labels.iter().enumerate() {
+            if button_w(ui, l, Kind::Normal, Some(w)).clicked() {
+                hit = Some(i);
+            }
+        }
+    });
+    hit
+}
+
+#[derive(Clone, Copy)]
+enum Ico {
+    Plus,
+    Copy,
+    Trash,
+}
+
+/// Kare ikonlu dugme (button ile ayni renkler); adi ipucunda.
+fn icon_button(ui: &mut Ui, ico: Ico, tip: &str) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(32.0, 32.0), Sense::click());
+    let on = ui.is_enabled();
+    let hov = on && resp.hovered();
+    let fill = if hov { Color32::from_rgb(0x44, 0x44, 0x44) } else { BORDER };
+    let p = ui.painter();
+    p.rect_filled(rect, 8.0, fill);
+    let s = Stroke::new(1.6, if on { Color32::WHITE } else { Color32::from_gray(0x66) });
+    let c = rect.center();
+    match ico {
+        Ico::Plus => {
+            p.line_segment([c + vec2(-6.0, 0.0), c + vec2(6.0, 0.0)], s);
+            p.line_segment([c + vec2(0.0, -6.0), c + vec2(0.0, 6.0)], s);
+        }
+        Ico::Copy => {
+            p.rect_stroke(Rect::from_min_size(c + vec2(-2.5, -7.0), vec2(9.0, 10.0)), 1.5, s);
+            let front = Rect::from_min_size(c + vec2(-6.5, -3.0), vec2(9.0, 10.0));
+            p.rect_filled(front, 1.5, fill);
+            p.rect_stroke(front, 1.5, s);
+        }
+        Ico::Trash => {
+            p.line_segment([c + vec2(-7.0, -4.5), c + vec2(7.0, -4.5)], s);
+            p.line_segment([c + vec2(-2.5, -7.0), c + vec2(2.5, -7.0)], s);
+            p.add(egui::Shape::line(vec![c + vec2(-5.0, -2.5), c + vec2(-4.0, 7.0), c + vec2(4.0, 7.0), c + vec2(5.0, -2.5)], s));
+            p.line_segment([c + vec2(-1.5, -0.5), c + vec2(-1.2, 4.5)], s);
+            p.line_segment([c + vec2(1.5, -0.5), c + vec2(1.2, 4.5)], s);
+        }
+    }
+    let resp = resp.on_hover_text(tip);
     if on { resp.on_hover_cursor(CursorIcon::PointingHand) } else { resp }
 }
 
@@ -366,7 +427,18 @@ fn style(ctx: &egui::Context) {
     v.extreme_bg_color = BAR;
     v.override_text_color = Some(TEXT);
     v.selection.bg_fill = PRIMARY;
+    // liste kutulari: dugmelerle ayni renk ve yuvarlaklik, ustune gelince camgobegi kenar
+    for (w, fill) in [(&mut v.widgets.inactive, BORDER), (&mut v.widgets.hovered, Color32::from_rgb(0x44, 0x44, 0x44)), (&mut v.widgets.active, Color32::from_rgb(0x44, 0x44, 0x44)), (&mut v.widgets.open, Color32::from_rgb(0x44, 0x44, 0x44))] {
+        w.rounding = Rounding::same(8.0);
+        w.bg_fill = fill;
+        w.weak_bg_fill = fill;
+    }
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0, Color32::from_white_alpha(18));
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0, PRIMARY);
+    v.widgets.open.bg_stroke = Stroke::new(1.0, PRIMARY);
+    v.menu_rounding = Rounding::same(10.0);
     ctx.set_visuals(v);
+    ctx.style_mut(|s| s.spacing.button_padding = vec2(12.0, 6.0));
 }
 
 // ---------- uygulama ----------
@@ -1401,17 +1473,18 @@ impl App {
                 ui.label(egui::RichText::new(t.dpi_unsynced).size(13.0).color(WARN));
                 ui.add_space(8.0);
             }
-            row(ui, t.dpi_level, Some(t.dpi_hint), 4.0 * 46.0, |ui| {
+            row(ui, t.dpi_level, None, 4.0 * 46.0, |ui| {
                 // sagdan sola dizilir: kutulari 4..1 sirasiyla degil, ters cevirmemek icin soldan-saga alt duzen
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    self.dpi_meter(ui, true, vec2(40.0, 26.0));
+                    self.dpi_meter(ui, !self.dpi_synced, vec2(40.0, 26.0)); // okunamadiysa tiklayip duzeltilir
                 });
             });
             divider(ui);
             row(ui, t.profile_dpi, Some(t.profile_dpi_hint), 170.0, |ui| {
                 use crate::shared::DPI_LEVELS;
                 let text = |d: Option<u32>| d.map_or(t.dpi_keep.to_string(), |l| format!("{}/{DPI_LEVELS}", l + 1));
+                ui.spacing_mut().interact_size.y = 32.0;
                 egui::ComboBox::from_id_salt("profile_dpi").width(160.0).selected_text(text(self.cfg.dpi)).show_ui(ui, |ui| {
                     for d in std::iter::once(None).chain((0..DPI_LEVELS).map(Some)) {
                         if ui.selectable_label(self.cfg.dpi == d, text(d)).clicked() && self.cfg.dpi != d {
@@ -1464,8 +1537,10 @@ impl App {
             ui.add_space(12.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().interact_size.y = 32.0; // liste kutusu dugmelerle ayni boyda ve hizada olsun
+                ui.spacing_mut().item_spacing.x = 8.0;
+                let combo_w = ui.available_width() - 3.0 * (32.0 + 8.0);
                 egui::ComboBox::from_id_salt("profile")
-                    .width(200.0)
+                    .width(combo_w)
                     .height(320.0)
                     .selected_text(egui::RichText::new(self.lang.profile_label(&self.profile)).font(bold(14.0)).color(PRIMARY))
                     .show_ui(ui, |ui| {
@@ -1475,10 +1550,9 @@ impl App {
                             }
                         }
                     });
-                ui.add_space(8.0);
-                new_empty = button(ui, t.new_profile, Kind::Normal).clicked();
-                save_as = button(ui, t.save_as, Kind::Normal).clicked();
-                ui.add_enabled_ui(names.len() > 1, |ui| delete = button(ui, t.delete, Kind::Normal).clicked());
+                new_empty = icon_button(ui, Ico::Plus, t.new_profile).clicked();
+                save_as = icon_button(ui, Ico::Copy, t.save_as).clicked();
+                ui.add_enabled_ui(names.len() > 1, |ui| delete = icon_button(ui, Ico::Trash, t.delete).clicked());
             });
             if let Some((name, _, focus)) = &mut self.name_edit {
                 ui.add_space(10.0);
@@ -1494,15 +1568,10 @@ impl App {
                 });
             }
             ui.add_space(10.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.y = 8.0;
-                if button(ui, t.open_pr0, Kind::Normal).clicked() {
-                    import = rfd::FileDialog::new().add_filter(t.profile_filter, &["pr0"]).pick_file();
-                }
-                if button(ui, t.import, Kind::Normal).clicked() {
-                    import = rfd::FileDialog::new().add_filter(t.config_filter, &["json"]).pick_file();
-                }
-                if button(ui, t.export, Kind::Normal).clicked() {
+            match button_row(ui, &[t.open_pr0, t.import, t.export, t.open_folder]) {
+                Some(0) => import = rfd::FileDialog::new().add_filter(t.profile_filter, &["pr0"]).pick_file(),
+                Some(1) => import = rfd::FileDialog::new().add_filter(t.config_filter, &["json"]).pick_file(),
+                Some(2) => {
                     if let Some(p) = rfd::FileDialog::new().add_filter(t.config_filter, &["json"]).set_file_name("mmo7_profile.json").save_file() {
                         self.status = match self.cfg.save(&p) {
                             Ok(()) => format!("{}: {}", t.exported, p.display()),
@@ -1510,10 +1579,9 @@ impl App {
                         };
                     }
                 }
-                if button(ui, t.open_folder, Kind::Normal).clicked() {
-                    sys::open(&self.profiles.dir());
-                }
-            });
+                Some(_) => sys::open(&self.profiles.dir()),
+                None => {}
+            }
         });
         // secili profilin kendi ayarlari
         section(ui, &format!("{} · {}", t.sec_this_profile, self.lang.profile_label(&self.profile)), |ui| {
@@ -1626,9 +1694,10 @@ impl App {
                 }
             });
             ui.add_space(14.0);
-            row(ui, t.auto_other, Some(t.auto_other_hint), 180.0, |ui| {
+            // sag sutunlar: profil 170 | mod 120 | sil 32 (aralar 8); bu liste profil sutununun ustunde durur
+            row(ui, t.auto_other, Some(t.auto_other_hint), 338.0, |ui| {
                 let shown = if auto.default_profile.is_empty() { t.auto_keep.to_string() } else { self.lang.profile_label(&auto.default_profile).to_string() };
-                egui::ComboBox::from_id_salt("auto_default").width(170.0).selected_text(shown).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt("auto_default").width(338.0).selected_text(shown).show_ui(ui, |ui| {
                     if ui.selectable_label(auto.default_profile.is_empty(), t.auto_keep).clicked() {
                         auto.default_profile.clear();
                     }
@@ -1649,18 +1718,19 @@ impl App {
                     ui.set_min_height(34.0);
                     ui.label(egui::RichText::new(&r.exe).font(FontId::monospace(13.0)).color(PRIMARY));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if button(ui, t.delete, Kind::Normal).clicked() {
+                        ui.spacing_mut().item_spacing.x = 8.0;
+                        if icon_button(ui, Ico::Trash, t.delete).clicked() {
                             remove = Some(i);
                         }
                         let mode_text = |m: Option<usize>| m.map_or(t.mouse_mode.to_string(), |m| format!("{} {}", t.mode_word, m + 1));
-                        egui::ComboBox::from_id_salt(("auto_mode", i)).width(110.0).selected_text(mode_text(r.mode)).show_ui(ui, |ui| {
+                        egui::ComboBox::from_id_salt(("auto_mode", i)).width(120.0).selected_text(mode_text(r.mode)).show_ui(ui, |ui| {
                             for m in std::iter::once(None).chain((0..mode_count).map(Some)) {
                                 if ui.selectable_label(r.mode == m, mode_text(m)).clicked() {
                                     r.mode = m;
                                 }
                             }
                         });
-                        egui::ComboBox::from_id_salt(("auto_profile", i)).width(130.0).selected_text(self.lang.profile_label(&r.profile)).show_ui(ui, |ui| {
+                        egui::ComboBox::from_id_salt(("auto_profile", i)).width(170.0).selected_text(self.lang.profile_label(&r.profile)).show_ui(ui, |ui| {
                             for n in &names {
                                 if ui.selectable_label(*n == r.profile, self.lang.profile_label(n)).clicked() {
                                     r.profile = n.clone();
@@ -1674,12 +1744,11 @@ impl App {
                 auto.rules.remove(i);
             }
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                add_exe = button(ui, t.auto_add, Kind::Normal).clicked();
-                if button(ui, t.add_presets, Kind::Normal).clicked() {
-                    self.presets_open = true;
-                }
-            });
+            match button_row(ui, &[t.auto_add, t.add_presets]) {
+                Some(0) => add_exe = true,
+                Some(_) => self.presets_open = true,
+                None => {}
+            }
         });
         if add_exe {
             if let Some(p) = rfd::FileDialog::new().add_filter(t.exe_filter, &["exe"]).pick_file() {
@@ -1719,14 +1788,15 @@ impl App {
             });
             ui.add_space(12.0);
             ui.add_enabled_ui(self.drv_state != State::Missing && self.install.is_none(), |ui| {
-                ui.horizontal(|ui| {
-                    let label = if self.drv_state == State::Ready { t.reinstall } else { t.auto_install };
-                    reinstall = button(ui, label, Kind::Normal).clicked();
-                    if self.drv_state == State::Ready {
-                        ui.add_space(8.0);
-                        remove = button(ui, t.remove_winusb, Kind::Normal).clicked();
+                if self.drv_state == State::Ready {
+                    match button_row(ui, &[t.reinstall, t.remove_winusb]) {
+                        Some(0) => reinstall = true,
+                        Some(_) => remove = true,
+                        None => {}
                     }
-                });
+                } else {
+                    reinstall = button_row(ui, &[t.auto_install]).is_some();
+                }
             });
         });
         if reinstall {

@@ -1,0 +1,47 @@
+# MMO 7
+
+[English](README.md) · [Türkçe](README.tr.md) · **Deutsch** · [Español](README.es.md) · [简体中文](README.zh.md) · [日本語](README.ja.md)
+
+Tastenbelegung, Treibereinrichtung und WoW-Addon für die Maus **Mad Catz M.M.O.7**. Die alte Mad-Catz-Software oder ihr Treiber wird nicht gebraucht; es läuft unter Windows 11 auch mit aktivierter Speicherintegrität.
+
+## Funktionen
+
+- **Nutzt den Windows-eigenen WinUSB-Treiber.** Das Programm installiert ihn für die Maus (eine Administratorabfrage) und kann ihn wieder entfernen; dann ist die Maus wieder eine normale Maus.
+- **Jede Taste ist belegbar**, in jedem der 3 Modi getrennt: Tastenkürzel, F13–F24, Mausrad hoch/runter und die rechte Seitentaste.
+- **Profile:** Wechsel über das Taskleistensymbol, das Einstellungsfenster, ein Tastenkürzel oder die rechte Seitentaste (kleines Auswahlfenster oder Durchschalten der Favoriten).
+- **Automatisches Profil:** Kommt ein bestimmtes Programm in den Vordergrund, wechselt das Profil (auf Wunsch auch der Modus) von selbst.
+- **Fertige Profile** für beliebte Spiele und Programme, darunter World of Warcraft, Final Fantasy XIV, Guild Wars 2, Diablo IV und Path of Exile 2.
+- **DPI-Stufe pro Profil.** Die aktuelle Stufe wird direkt von der Maus gelesen.
+- **6 Sprachen:** Englisch, Türkisch, Deutsch, Spanisch, vereinfachtes Chinesisch und Japanisch. Das Installationsprogramm nutzt dieselben Sprachen.
+
+## Ordner
+
+| Ordner | Inhalt |
+|---|---|
+| `mmo7-rs/` | Das Hauptprogramm (`mmo7.exe`): liest die Maus über WinUSB, wandelt Tasten in Tastenkürzel um, Einstellungsfenster und Taskleistensymbol. |
+| `mmo7-setup/` | Das Installationsprogramm (`MMO7-Kurulum.exe`): installiert nach Program Files, Optionen für Desktopverknüpfung und Autostart, Deinstallation. |
+| `addon/Cyborg-MMO7-Reborn/` | WoW-Addon: Zauber, Makros und Gegenstände werden Maustasten zugewiesen. |
+
+## Erstellen
+
+Zuerst das Programm, dann das Installationsprogramm (das Programm wird darin eingebettet):
+
+```powershell
+cd mmo7-rs; cargo build --release
+cd ..\mmo7-setup; cargo build --release
+```
+
+Ergebnis: `mmo7-setup\target\release\MMO7-Kurulum.exe`
+
+Tests:
+
+```powershell
+cd mmo7-rs; cargo test --release
+cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir target-test
+```
+
+`MMO7_SETUP_TEST` sorgt dafür, dass die Test-EXE ohne Administratorrechte läuft.
+
+## Addon
+
+Den Ordner `addon/Cyborg-MMO7-Reborn` nach `World of Warcraft\_forever_\Interface\AddOns\` kopieren.
