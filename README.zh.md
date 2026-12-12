@@ -2,6 +2,8 @@
 
 [English](README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **简体中文** · [日本語](README.ja.md)
 
+> ⚠️ **仅适用于已无法正常使用的鼠标。** 本程序面向 MMO7 已无法工作的用户（主要是 Windows 11）。**如果原版 Mad Catz 软件和驱动在你的电脑上仍能正常工作，请不要安装。** 它会替换鼠标的驱动；使用风险**由你自行承担**，不提供任何保证。
+
 适用于 **Mad Catz M.M.O.7** 鼠标的按键管理程序、驱动安装和魔兽世界插件。不需要旧的 Mad Catz 软件或驱动，在开启了内存完整性的 Windows 11 上也能使用。
 
 ## 功能

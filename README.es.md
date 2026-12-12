@@ -2,6 +2,8 @@
 
 [English](README.md) · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · **Español** · [简体中文](README.zh.md) · [日本語](README.ja.md)
 
+> ⚠️ **Solo para ratones que ya no funcionan.** Esto es para quienes tienen un MMO7 que dejó de funcionar (sobre todo en Windows 11). **Si el software y el controlador originales de Mad Catz te siguen funcionando, no lo instales.** Sustituye el controlador del ratón; lo usas **bajo tu propia responsabilidad** y sin garantía.
+
 Gestor de teclas, instalación del controlador y addon de WoW para el ratón **Mad Catz M.M.O.7**. No hace falta el antiguo software ni el controlador de Mad Catz, y funciona en Windows 11 con la integridad de memoria activada.
 
 ## Funciones

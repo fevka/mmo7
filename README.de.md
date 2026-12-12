@@ -2,6 +2,8 @@
 
 [English](README.md) · [Türkçe](README.tr.md) · **Deutsch** · [Español](README.es.md) · [简体中文](README.zh.md) · [日本語](README.ja.md)
 
+> ⚠️ **Nur für Mäuse, die nicht mehr funktionieren.** Dies ist für alle, deren MMO7 nicht mehr funktioniert (meist unter Windows 11). **Wenn die originale Mad-Catz-Software und ihr Treiber bei dir noch laufen, installiere dies nicht.** Es ersetzt den Treiber der Maus; die Nutzung erfolgt **auf eigene Gefahr** und ohne Gewährleistung.
+
 Tastenbelegung, Treibereinrichtung und WoW-Addon für die Maus **Mad Catz M.M.O.7**. Die alte Mad-Catz-Software oder ihr Treiber wird nicht gebraucht; es läuft unter Windows 11 auch mit aktivierter Speicherintegrität.
 
 ## Funktionen

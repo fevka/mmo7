@@ -2,6 +2,8 @@
 
 [English](README.md) · **Türkçe** · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh.md) · [日本語](README.ja.md)
 
+> ⚠️ **Yalnızca artık çalışmayan fareler için.** Bu program, MMO7'si çalışmayı bırakanlar içindir (çoğunlukla Windows 11'de). **Orijinal Mad Catz yazılımı ve sürücüsü sende çalışıyorsa bunu kurma.** Farenin sürücüsünü değiştirir; kullanım **tamamen kendi sorumluluğundadır**, hiçbir garanti yoktur.
+
 **Mad Catz M.M.O.7** faresi için tuş atama programı, sürücü kurulumu ve WoW eklentisi. Eski Mad Catz yazılımı ya da sürücüsü gerekmez; Windows 11'de Bellek Bütünlüğü açıkken de çalışır.
 
 ## Özellikler

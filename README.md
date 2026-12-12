@@ -2,6 +2,8 @@
 
 **English** · [Türkçe](README.tr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [简体中文](README.zh.md) · [日本語](README.ja.md)
 
+> ⚠️ **Only for mice that no longer work.** This is for people whose MMO7 stopped working (mostly on Windows 11). **If the original Mad Catz software and driver still work for you, do not install this.** It replaces the mouse's driver; you use it **at your own risk**, with no warranty.
+
 Key manager, driver setup and WoW addon for the **Mad Catz M.M.O.7** mouse. No old Mad Catz software or driver is needed, and it works on Windows 11 with Memory Integrity turned on.
 
 ## Features
