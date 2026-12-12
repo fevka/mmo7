@@ -1,0 +1,128 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+https://raw.githubusercontent.com/Meorawr/wow-ui-schema/main/UI.xsd">
+  <!--
+	Warcraft Plugin for Cyborg MMO7
+	Filename: RatPage.xml
+	Description: Layout and description of the command slots for the mouse.
+	Copyright (C) 2012 Mad Catz Inc.
+	Author: Christopher Hooks
+
+	This program is free software; you can redistribute it and/or
+	modify it under the terms of the GNU General Public License
+	as published by the Free Software Foundation; either version 2
+	of the License, or (at your option) any later version.
+
+	This program is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with this program; if not, write to the Free Software
+	Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+	-->
+
+  <!-- IconTemplate -->
+  <Button name="CyborgMMO_TemplateIconArtwork" virtual="true">
+    <Size>
+      <AbsDimension x="32" y="32"/>
+    </Size>
+    <Layers>
+      <Layer level="OVERLAY">
+        <Texture name="$parentIcon"/>
+      </Layer>
+      <Layer level="ARTWORK">
+        <FontString name="$parentHotKey" inherits="NumberFontNormalSmallGray" justifyH="RIGHT">
+          <Size>
+            <AbsDimension x="32" y="10"/>
+          </Size>
+          <Anchors>
+            <Anchor point="TOPLEFT">
+              <Offset>
+                <AbsDimension x="-2" y="-2"/>
+              </Offset>
+            </Anchor>
+          </Anchors>
+        </FontString>
+      </Layer>
+    </Layers>
+    <PushedTexture file="Interface\Buttons\UI-Quickslot-Depress"/>
+    <HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square"/>
+  </Button>
+
+  <Button name="CyborgMMO_TemplateIcon" inherits="CyborgMMO_TemplateIconArtwork" virtual="true">
+  </Button>
+
+  <Button name="CyborgMMO_TemplateSlot" inherits="CyborgMMO_TemplateIcon" virtual="true">
+  </Button>
+
+  <Button name="CyborgMMO_TemplateMode" virtual="true">
+    <Size>
+      <AbsDimension x="150" y="68"/>
+    </Size>
+    <ButtonText name="$parentText">
+      <FontHeight>
+        <AbsValue val="10"/>
+      </FontHeight>
+    </ButtonText>
+    <NormalFont style="GameFontNormal"/>
+    <HighlightFont style="GameFontHighlight"/>
+    <DisabledFont style="GameFontDisable"/>
+  </Button>
+
+  <!-- The Rat Page Frame -->
+  <Frame name="CyborgMMO_TemplateRatPage" virtual="true">
+    <Size>
+      <AbsDimension x="512" y="512"/>
+    </Size>
+    <Anchors>
+      <Anchor point="TOPLEFT">
+        <Offset>
+          <AbsDimension x="0" y="-0"/>
+        </Offset>
+      </Anchor>
+    </Anchors>
+    <!-- Our Slot Locations -->
+    <Frames>
+      <Button name="$parentMode1" inherits="CyborgMMO_TemplateMode" id="1">
+        <Anchors>
+          <Anchor point="TOPLEFT">
+            <Offset>
+              <AbsDimension x="367.6" y="-38.6"/>
+            </Offset>
+          </Anchor>
+        </Anchors>
+        <NormalTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode1Down"/>
+        <PushedTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode1Selected"/>
+        <HighlightTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode1Over"/>
+      </Button>
+      <Button name="$parentMode2" inherits="CyborgMMO_TemplateMode" id="2">
+        <Anchors>
+          <Anchor point="TOPLEFT">
+            <Offset>
+              <AbsDimension x="367.6" y="-38.6"/>
+            </Offset>
+          </Anchor>
+        </Anchors>
+        <NormalTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode2Down"/>
+        <PushedTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode2Selected"/>
+        <HighlightTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode2Over"/>
+      </Button>
+      <Button name="$parentMode3" inherits="CyborgMMO_TemplateMode" id="3">
+        <Anchors>
+          <Anchor point="TOPLEFT">
+            <Offset>
+              <AbsDimension x="367.6" y="-38.6"/>
+            </Offset>
+          </Anchor>
+        </Anchors>
+        <NormalTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode3Down"/>
+        <PushedTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode3Selected"/>
+        <HighlightTexture file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Mode3Over"/>
+      </Button>
+    </Frames>
+    <Scripts>
+      <OnLoad function="CyborgMMO_RatPage_OnLoad"/>
+    </Scripts>
+  </Frame>
+</Ui>

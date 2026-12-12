@@ -1,0 +1,340 @@
+//! Turkce / Ingilizce metinler. Secim %APPDATA%\MMO7\ui.json'da saklanir; ilk acilista Windows dili.
+
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+#[serde(rename_all = "lowercase")]
+pub enum Lang {
+    Tr,
+    En,
+}
+
+pub struct T {
+    pub window_title: &'static str,
+    pub on_enter: &'static str,
+    pub live: &'static str,
+    pub driver_off: &'static str,
+    pub start_driver: &'static str,
+    pub move_mouse: &'static str,
+    pub press_button: &'static str,
+    pub pressed: &'static str,
+    pub open_pr0: &'static str,
+    pub import: &'static str,
+    pub export: &'static str,
+    pub edit_pos: &'static str,
+    pub save_pos: &'static str,
+    pub save: &'static str,
+    pub empty: &'static str,
+    pub normal_middle: &'static str,
+    pub normal_back: &'static str,
+    pub normal_forward: &'static str,
+    pub spot_hint: &'static str,
+    pub drag_hint: &'static str,
+    pub current_mode: &'static str,
+    pub assign_key: &'static str,
+    pub press_combo: &'static str,
+    pub current: &'static str,
+    pub cancel: &'static str,
+    pub clear: &'static str,
+    pub on_mode_switch: &'static str,
+    pub saved_running: &'static str,
+    pub saved_stopped: &'static str,
+    pub save_failed: &'static str,
+    pub loaded: &'static str,
+    pub unreadable: &'static str,
+    pub exported: &'static str,
+    pub export_failed: &'static str,
+    pub pos_saved: &'static str,
+    pub pos_failed: &'static str,
+    pub capture_failed: &'static str,
+    pub unsupported_key: &'static str,
+    pub settings_file: &'static str,
+    pub no_settings: &'static str,
+    pub settings_bad: &'static str,
+    pub unsaved: &'static str,
+    pub driver_running: &'static str,
+    pub driver_stopped: &'static str,
+    pub quit_title: &'static str,
+    pub quit_question: &'static str,
+    pub save_quit: &'static str,
+    pub quit_nosave: &'static str,
+    pub maximize: &'static str,
+    pub close: &'static str,
+    pub tray_settings: &'static str,
+    pub tray_autostart: &'static str,
+    pub tray_exit: &'static str,
+    pub profile_filter: &'static str,
+    pub config_filter: &'static str,
+    pub help: &'static str,
+    pub setup_needed: &'static str,
+    pub setup_missing: &'static str,
+    pub auto_install: &'static str,
+    pub installing: &'static str,
+    pub install_ok: &'static str,
+    pub install_fail: &'static str,
+    pub settings: &'static str,
+    pub sec_general: &'static str,
+    pub language: &'static str,
+    pub start_with_windows: &'static str,
+    pub start_hint: &'static str,
+    pub sec_mouse: &'static str,
+    pub speed: &'static str,
+    pub speed_hint: &'static str,
+    pub reset: &'static str,
+    pub sec_profile: &'static str,
+    pub profile_hint: &'static str,
+    pub sec_driver: &'static str,
+    pub drv_ready: &'static str,
+    pub drv_needs: &'static str,
+    pub drv_missing: &'static str,
+    pub reinstall: &'static str,
+    pub sec_about: &'static str,
+    pub about_text: &'static str,
+    pub to_tray: &'static str,
+    pub dpi_level: &'static str,
+    pub dpi_hint: &'static str,
+    pub dpi_unsynced: &'static str,
+}
+
+pub const TR: T = T {
+    window_title: "MMO 7 Tuş Ayarları",
+    on_enter: "Mod seçilince gönder",
+    live: "Canlı test",
+    driver_off: "sürücü kapalı",
+    start_driver: "Sürücüyü başlat",
+    move_mouse: "fareyi oynat ya da bir tuşa bas",
+    press_button: "bir fare tuşuna bas, çizimde yanar",
+    pressed: "basılı",
+    open_pr0: "Profil aç (.pr0)",
+    import: "İçe aktar",
+    export: "Dışa aktar",
+    edit_pos: "Konumları düzenle",
+    save_pos: "Konumları kaydet",
+    save: "Kaydet",
+    empty: "— boş —",
+    normal_middle: "normal orta tık",
+    normal_back: "normal geri",
+    normal_forward: "normal ileri",
+    spot_hint: "Sol tık: tuş ata  ·  Sağ tık: temizle",
+    drag_hint: "Noktaları sürükleyip tuşun gerçek yerine taşı, sonra 'Konumları kaydet'.",
+    current_mode: "Farenin şu anki modu",
+    assign_key: "Tuş ata",
+    press_combo: "Klavyede atamak istediğin tuşa ya da kombinasyona bas.\nÖrnek: Ctrl+Alt+Num1",
+    current: "Şu an",
+    cancel: "İptal",
+    clear: "Temizle",
+    on_mode_switch: "mod seçilince",
+    saved_running: "Kaydedildi. Sürücü yeni ayarları hemen kullanıyor.",
+    saved_stopped: "Kaydedildi. Sürücü çalışmıyor; 'Sürücüyü başlat' ile başlat.",
+    save_failed: "Kaydedilemedi",
+    loaded: "yüklendi. Kalıcı olması için Kaydet'e bas.",
+    unreadable: "okunamadı",
+    exported: "Dışa aktarıldı",
+    export_failed: "Dışa aktarılamadı",
+    pos_saved: "Tuş konumları kaydedildi.",
+    pos_failed: "Konumlar kaydedilemedi",
+    capture_failed: "Tuş yakalama başlatılamadı",
+    unsupported_key: "Bu tuş desteklenmiyor",
+    settings_file: "Ayar dosyası",
+    no_settings: "Henüz ayar yok. Eski profilini açabilir ya da tuş atayabilirsin.",
+    settings_bad: "Ayar dosyası okunamadı; boş ayarla başlandı",
+    unsaved: "Kaydedilmemiş değişiklik var.",
+    driver_running: "SÜRÜCÜ ÇALIŞIYOR",
+    driver_stopped: "SÜRÜCÜ KAPALI",
+    quit_title: "Kaydedilmemiş değişiklikler",
+    quit_question: "Değişiklikleri kaydetmeden çıkılsın mı?",
+    save_quit: "Kaydet ve çık",
+    quit_nosave: "Kaydetmeden çık",
+    maximize: "Büyüt",
+    close: "Kapat",
+    tray_settings: "Ayarlar",
+    tray_autostart: "Windows açılışında başlat",
+    tray_exit: "Çıkış",
+    profile_filter: "Mad Catz profili",
+    config_filter: "MMO 7 ayarı",
+    help: "Yardım",
+    setup_needed: "MMO 7 takılı ama WinUSB sürücüsü kurulu değil. Ekstra tuşlar için bir kerelik kurulum gerekli.",
+    setup_missing: "MMO 7 bulunamadı. Fareyi tak; ilk kez kullanıyorsan Yardım'daki kurulum adımlarına bak.",
+    auto_install: "Otomatik kur",
+    installing: "Kuruluyor… (Windows yönetici izni soracak)",
+    install_ok: "Kurulum tamam. Fare birkaç saniye içinde sürücüye bağlanır.",
+    install_fail: "Otomatik kurulum başarısız oldu; Yardım'daki elle kurulum adımlarını dene",
+    settings: "Ayarlar",
+    sec_general: "Genel",
+    language: "Dil",
+    start_with_windows: "Windows açılışında başlat",
+    start_hint: "Kapalıysa bilgisayar açıldığında fare, program açılana kadar hareket etmez.",
+    sec_mouse: "Fare",
+    speed: "Ek hız çarpanı",
+    speed_hint: "Windows tarafında, farenin DPI kademesinin üstüne uygulanır. Bıraktığın anda geçerli olur; normal hız 1.00×.",
+    reset: "Sıfırla",
+    sec_profile: "Profil",
+    profile_hint: "Eski Mad Catz profilini aç ya da ayarlarını yedekle / paylaş.",
+    sec_driver: "Sürücü",
+    drv_ready: "WinUSB kurulu, fare hazır.",
+    drv_needs: "Fare takılı ama WinUSB kurulu değil.",
+    drv_missing: "Fare bulunamadı.",
+    reinstall: "WinUSB'yi yeniden kur",
+    sec_about: "Hakkında",
+    about_text: "Mad Catz M.M.O.7 için sürücüsüz tuş yöneticisi. Eski Mad Catz yazılımı gerekmez; Windows 11 Bellek Bütünlüğü açıkken çalışır.",
+    to_tray: "Sistem tepsisine küçült",
+    dpi_level: "DPI kademesi",
+    dpi_hint: "Kademe doğrudan fareden okunur: bağlanınca ve hız tuşuna (20) her basışta. Okunamazsa basışlar sayılır; o durumda doğru kademeye tıklayıp düzeltebilirsin.",
+    dpi_unsynced: "Henüz eşitlenmedi: farenin şu anki kademesine bir kez tıkla.",
+};
+
+pub const EN: T = T {
+    window_title: "MMO 7 Key Manager",
+    on_enter: "Send on mode switch",
+    live: "Live test",
+    driver_off: "driver stopped",
+    start_driver: "Start driver",
+    move_mouse: "move the mouse or press a button",
+    press_button: "press a mouse button, it lights up on the drawing",
+    pressed: "pressed",
+    open_pr0: "Open profile (.pr0)",
+    import: "Import",
+    export: "Export",
+    edit_pos: "Edit positions",
+    save_pos: "Save positions",
+    save: "Save",
+    empty: "— empty —",
+    normal_middle: "normal middle click",
+    normal_back: "normal back",
+    normal_forward: "normal forward",
+    spot_hint: "Left click: assign  ·  Right click: clear",
+    drag_hint: "Drag the dots onto the real buttons, then 'Save positions'.",
+    current_mode: "Mouse's current mode",
+    assign_key: "Assign key",
+    press_combo: "Press the key or combination on your keyboard.\nExample: Ctrl+Alt+Num1",
+    current: "Current",
+    cancel: "Cancel",
+    clear: "Clear",
+    on_mode_switch: "on mode switch",
+    saved_running: "Saved. The driver is using the new settings.",
+    saved_stopped: "Saved. The driver is not running; use 'Start driver'.",
+    save_failed: "Could not save",
+    loaded: "loaded. Press Save to keep it.",
+    unreadable: "could not be read",
+    exported: "Exported",
+    export_failed: "Export failed",
+    pos_saved: "Button positions saved.",
+    pos_failed: "Could not save positions",
+    capture_failed: "Could not start key capture",
+    unsupported_key: "This key is not supported",
+    settings_file: "Settings file",
+    no_settings: "No settings yet. Open your old profile or assign keys.",
+    settings_bad: "Settings file could not be read; started empty",
+    unsaved: "Unsaved changes.",
+    driver_running: "DRIVER RUNNING",
+    driver_stopped: "DRIVER STOPPED",
+    quit_title: "Unsaved changes",
+    quit_question: "Quit without saving your changes?",
+    save_quit: "Save and quit",
+    quit_nosave: "Quit without saving",
+    maximize: "Maximize",
+    close: "Close",
+    tray_settings: "Settings",
+    tray_autostart: "Start with Windows",
+    tray_exit: "Exit",
+    profile_filter: "Mad Catz profile",
+    config_filter: "MMO 7 settings",
+    help: "Help",
+    setup_needed: "MMO 7 is plugged in but the WinUSB driver is not installed. A one-time setup is needed for the extra buttons.",
+    setup_missing: "MMO 7 not found. Plug the mouse in; if this is your first time, see the setup steps in Help.",
+    auto_install: "Install automatically",
+    installing: "Installing… (Windows will ask for administrator permission)",
+    install_ok: "Setup complete. The mouse connects to the driver in a few seconds.",
+    install_fail: "Automatic setup failed; try the manual steps in Help",
+    settings: "Settings",
+    sec_general: "General",
+    language: "Language",
+    start_with_windows: "Start with Windows",
+    start_hint: "If off, the mouse does not move after a restart until the program is opened.",
+    sec_mouse: "Mouse",
+    speed: "Extra speed multiplier",
+    speed_hint: "Applied on the Windows side, on top of the mouse's DPI level. Takes effect as soon as you let go; normal speed is 1.00×.",
+    reset: "Reset",
+    sec_profile: "Profile",
+    profile_hint: "Open an old Mad Catz profile, or back up / share your settings.",
+    sec_driver: "Driver",
+    drv_ready: "WinUSB is installed, the mouse is ready.",
+    drv_needs: "The mouse is plugged in but WinUSB is not installed.",
+    drv_missing: "Mouse not found.",
+    reinstall: "Reinstall WinUSB",
+    sec_about: "About",
+    about_text: "Driverless key manager for the Mad Catz M.M.O.7. No old Mad Catz software needed; works with Windows 11 Memory Integrity on.",
+    to_tray: "Minimize to tray",
+    dpi_level: "DPI level",
+    dpi_hint: "The level is read straight from the mouse: on connect and on every press of the speed button (20). If it can't be read, presses are counted; then you can click the right level to correct it.",
+    dpi_unsynced: "Not synced yet: click the level the mouse is on right now, once.",
+};
+
+impl Lang {
+    pub fn t(self) -> &'static T {
+        match self {
+            Lang::Tr => &TR,
+            Lang::En => &EN,
+        }
+    }
+
+    /// Fare tusu adi
+    pub fn button(self, n: u32) -> &'static str {
+        let (tr, en) = match n {
+            3 => ("Tekerlek tıkı", "Wheel click"),
+            4 => ("Geri", "Back"),
+            5 => ("İleri", "Forward"),
+            6 => ("Tuş 1", "Button 1"),
+            7 => ("Tuş 2", "Button 2"),
+            8 => ("Tuş 3", "Button 3"),
+            9 => ("Hat yukarı", "Hat up"),
+            10 => ("Hat aşağı", "Hat down"),
+            11 => ("Hat sol", "Hat left"),
+            12 => ("Hat sağ", "Hat right"),
+            13 => ("Precision Aim", "Precision Aim"),
+            14 => ("Başparmak saat yönü", "Thumb clockwise"),
+            15 => ("Başparmak saat tersi", "Thumb anticlockwise"),
+            21 => ("Sol ActionLock", "Left ActionLock"),
+            22 => ("Sağ ActionLock", "Right ActionLock"),
+            _ => ("?", "?"),
+        };
+        if self == Lang::Tr { tr } else { en }
+    }
+}
+
+#[derive(Serialize, Deserialize, Default)]
+struct UiSettings {
+    lang: Option<Lang>,
+}
+
+fn path() -> std::path::PathBuf {
+    crate::config::data_dir().join("ui.json")
+}
+
+/// Kayitli dil; yoksa Windows arayuz dili Turkce ise Turkce, degilse Ingilizce.
+pub fn load() -> Lang {
+    let saved = std::fs::read_to_string(path()).ok().and_then(|t| serde_json::from_str::<UiSettings>(&t).ok()).and_then(|s| s.lang);
+    saved.unwrap_or_else(|| {
+        let lang_id = unsafe { windows_sys::Win32::Globalization::GetUserDefaultUILanguage() };
+        if lang_id & 0x3FF == 0x1F { Lang::Tr } else { Lang::En } // LANG_TURKISH
+    })
+}
+
+pub fn save(lang: Lang) {
+    if let Ok(t) = serde_json::to_string(&UiSettings { lang: Some(lang) }) {
+        let _ = std::fs::write(path(), t);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_button_has_names() {
+        for n in [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 22] {
+            assert_ne!(Lang::Tr.button(n), "?");
+            assert_ne!(Lang::En.button(n), "?");
+        }
+    }
+}

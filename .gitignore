@@ -1,0 +1,8 @@
+# Rust derleme ciktilari
+target/
+target-test/
+
+# Python ve gecici dosyalar
+__pycache__/
+*.log
+*.old.exe

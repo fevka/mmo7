@@ -1,0 +1,24 @@
+## Interface: 11509, 16001, 20506, 40402, 50504, 120007, 120100
+## Title: Cyborg MMO7 Reborn
+## IconTexture: Interface/Addons/Cyborg-MMO7-Reborn/Graphics/Cyborg
+## DefaultState: Enabled
+## Version: 12.1.0-2
+## LoadOnDemand: 0
+## Category: Peripherals
+## Notes: Cyborg MMO7 Addon, originally by Mad Catz Inc., now maintained by Malaofu.
+## Notes-ruRU: Cyborg MMO7 Addon, изначально разработанный Mad Catz Inc., в настоящее время поддерживаемый Malaofu.
+## SavedVariablesPerCharacter: CyborgMMO7SaveData
+## SavedVariables: CyborgMMO_ProfileKeyBindings CyborgMMO_ProfileModeKeyBindings
+
+Constants.lua
+data/Data.xml
+CallbackFactory.lua
+objects/Objects.xml
+core/Core.xml
+ui/UI.xml
+RatPageModel.lua
+RatPageController.lua
+RatPageView.lua
+RatPage.xml
+RatQuickPage.xml
+MainPage.xml

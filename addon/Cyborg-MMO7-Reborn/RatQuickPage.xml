@@ -1,0 +1,80 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
+https://raw.githubusercontent.com/Meorawr/wow-ui-schema/main/UI.xsd">
+  <!--
+	Warcraft Plugin for Cyborg MMO7
+	Filename: RatQuickPage.xml
+	Description: The mouse over reminder page for the commands.
+	Copyright (C) 2012 Mad Catz Inc.
+	Author: Christopher Hooks
+
+	This program is free software; you can redistribute it and/or
+	modify it under the terms of the GNU General Public License
+	as published by the Free Software Foundation; either version 2
+	of the License, or (at your option) any later version.
+
+	This program is distributed in the hope that it will be useful,
+	but WITHOUT ANY WARRANTY; without even the implied warranty of
+	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+	GNU General Public License for more details.
+
+	You should have received a copy of the GNU General Public License
+	along with this program; if not, write to the Free Software
+	Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
+	-->
+
+	<!-- IconTemplate-->
+	<Button name="CyborgMMO_TemplateSmallIcon" virtual="true">
+		<Size><AbsDimension x="16.5" y="16.5"/></Size>
+		<Layers>
+			<Layer level="OVERLAY">
+				<Texture name="$parentIcon"/>
+				</Layer>
+				<Layer level="ARTWORK">
+				<FontString name="$parentHotKey" inherits="NumberFontNormalSmallGray" justifyH="RIGHT">
+					<Size><AbsDimension x="32" y="10"/></Size>
+					<Anchors>
+						<Anchor point="TOPLEFT"><Offset><AbsDimension x="-2" y="-2"/></Offset></Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<PushedTexture file="Interface\Buttons\UI-Quickslot-Depress"/>
+		<HighlightTexture alphaMode="ADD" file="Interface\Buttons\ButtonHilight-Square"/>
+	</Button>
+
+	<Button name="CyborgMMO_TemplateSmallSlot" inherits="CyborgMMO_TemplateSmallIcon" virtual="true">
+	</Button>
+
+	<!-- The Rat Page Frame -->
+	<Frame name="CyborgMMO_RatQuickPage" hidden="true">
+		<Size><AbsDimension x="256" y="256"/></Size>
+		<Anchors>
+			<Anchor point="CENTER" relativeTo="UIParent">
+				<Offset><AbsDimension x="0" y="0"/></Offset>
+			</Anchor>
+		</Anchors>
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture name="$parentBackgroundTexture" file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\ParchmentAndLeftSide">
+					<Size><AbsDimension x="256" y="256"/></Size>
+					<Anchors>
+						<Anchor point="CENTER"><Offset><AbsDimension x="0" y="0"/></Offset></Anchor>
+					</Anchors>
+				</Texture>
+			</Layer>
+			<Layer level="ARTWORK">
+				<Texture name="$parentCalloutsTexture" file="Interface\AddOns\Cyborg-MMO7-Reborn\Graphics\Lines">
+					<Size><AbsDimension x="256" y="256"/></Size>
+					<Anchors>
+						<Anchor point="TOPLEFT"><Offset><AbsDimension x="0" y="0"/></Offset></Anchor>
+					</Anchors>
+				</Texture>
+			</Layer>
+		</Layers>
+		<!-- Our Slot Locations -->
+		<Frames/>
+		<Scripts>
+			<OnLoad function="CyborgMMO_RatQuickPage_OnLoad"/>
+		</Scripts>
+	</Frame>
+</Ui>

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MMO 7 Key Manager — Help</title>
+<style>
+  :root { --bg:#121212; --card:#222; --text:#e0e0e0; --muted:#999; --primary:#00d2ff; --border:#333; --warn:#ffc800; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.65 "Segoe UI", Roboto, sans-serif; }
+  header { position:sticky; top:0; z-index:5; height:60px; display:flex; align-items:center; justify-content:space-between;
+           padding:0 24px; background:#0d0d0d; border-bottom:1px solid var(--border); box-shadow:0 2px 5px rgba(0,0,0,.5); }
+  .logo { font-size:22px; font-weight:700; letter-spacing:1px; color:#fff; display:flex; align-items:center; }
+  .logo img { height:42px; width:42px; margin-right:10px; }
+  .logo img[src^="__"] { display:none; }
+  .logo span { color:var(--primary); }
+  .logo small { font-size:11px; font-weight:400; color:var(--muted); margin-left:10px; letter-spacing:0; }
+  .lang button { background:transparent; border:1px solid var(--border); color:var(--muted); font:600 12px "Segoe UI",sans-serif;
+                 padding:5px 10px; border-radius:4px; cursor:pointer; margin-left:4px; }
+  .lang button.on { background:var(--primary); border-color:var(--primary); color:#000; }
+  main { max-width:860px; margin:0 auto; padding:28px 24px 80px; }
+  nav { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px 18px; margin-bottom:28px; }
+  nav a { color:var(--primary); text-decoration:none; display:inline-block; margin:2px 14px 2px 0; font-size:14px; }
+  nav a:hover { text-decoration:underline; }
+  h1 { font-size:26px; margin:0 0 6px; color:#fff; }
+  h2 { font-size:19px; margin:40px 0 12px; color:var(--primary); border-bottom:1px solid var(--border); padding-bottom:8px; }
+  h3 { font-size:16px; margin:24px 0 8px; color:#fff; }
+  p, li { color:var(--text); }
+  .lead { color:var(--muted); margin-top:0; }
+  code, kbd { font-family:Consolas, monospace; font-size:13px; color:var(--primary); background:rgba(0,0,0,.35);
+              border:1px solid rgba(255,255,255,.1); border-radius:4px; padding:1px 6px; }
+  dl { display:grid; grid-template-columns:170px 1fr; gap:10px 18px; background:var(--card); border:1px solid var(--border);
+       border-radius:8px; padding:18px; margin:0; }
+  dt { color:#fff; font-weight:600; }
+  dd { margin:0; color:var(--text); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:18px 20px; margin:14px 0; }
+  .card.auto { border-color:var(--primary); box-shadow:0 0 10px rgba(0,210,255,.12); }
+  .badge { display:inline-block; font:700 11px "Segoe UI",sans-serif; letter-spacing:.5px; padding:2px 8px; border-radius:10px;
+           background:var(--primary); color:#000; margin-right:8px; vertical-align:2px; }
+  .badge.gray { background:#444; color:#ddd; }
+  ol { padding-left:22px; } ol li { margin:6px 0; }
+  .warn { background:rgba(255,200,0,.1); border:1px solid rgba(255,200,0,.3); color:var(--warn); border-radius:6px; padding:12px 15px; margin:14px 0; }
+  .warn b { color:var(--warn); }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:14px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+  footer { color:#666; font-size:12px; margin-top:50px; border-top:1px solid var(--border); padding-top:14px; }
+  [data-l] { display:none; }
+  html[lang=tr] [data-l=tr], html[lang=en] [data-l=en] { display:revert; }
+  @media (max-width:640px) { dl { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="__LOGO__" alt="">M.M.O <span>7</span><small data-l="tr">YARDIM</small><small data-l="en">HELP</small></div>
+  <div class="lang"><button id="b-tr" onclick="setLang('tr')">TR</button><button id="b-en" onclick="setLang('en')">EN</button></div>
+</header>
+<main>
+
+<!-- ======================= TÜRKÇE ======================= -->
+<div data-l="tr">
+  <h1>MMO 7 Tuş Yöneticisi</h1>
+  <p class="lead">Mad Catz M.M.O.7 farenin bütün tuşlarını, eski Mad Catz yazılımı olmadan, Windows 11'de kullanmanı sağlar.</p>
+  <nav>
+    <a href="#tr-what">1. Ne nedir?</a><a href="#tr-setup">2. Kurulum</a><a href="#tr-use">3. Kullanım</a>
+    <a href="#tr-trouble">4. Sorun giderme</a><a href="#tr-undo">5. Geri alma</a><a href="#tr-files">6. Dosyalar</a>
+  </nav>
+
+  <h2 id="tr-what">1. Ne nedir?</h2>
+  <p>Kuruluma geçmeden önce parçaları tanımak, neyi neden yaptığını anlamanı kolaylaştırır.</p>
+  <dl>
+    <dt>Sorun</dt>
+    <dd>Fare Windows'a "22 tuşum var" der. Windows'un kendi fare sürücüsü bunların sadece ilk 5'ini (sol, sağ, orta, ileri, geri) iletir; başparmak panelindeki tuşlar hiçbir programa ulaşmaz.</dd>
+    <dt>Eski Mad Catz sürücüsü</dt>
+    <dd>2017'den kalma. Windows 11'deki <b>Bellek Bütünlüğü</b> (Memory Integrity) güvenlik özelliği bu sürücüyü "uyumsuz" bulup engeller. Çalıştırmak için bu korumayı kapatmak gerekir; bu program buna gerek bırakmaz.</dd>
+    <dt>WinUSB</dt>
+    <dd>Windows'un kendi, Microsoft imzalı genel USB sürücüsü. Fareyi kendisi kullanmaz; doğrudan bu programa teslim eder. Böylece program 22 tuşun hepsini görür.</dd>
+    <dt>Zadig</dt>
+    <dd>Bir cihazın sürücüsünü WinUSB ile değiştiren ücretsiz bir araç. Sadece <b>elle kurulumda</b> gerekir; otomatik kurulum onsuz çalışır.</dd>
+    <dt>mmo7.exe</dt>
+    <dd>Tek dosya, iki görev:<br>• <b>Sürücü</b>: arka planda çalışır, saatin yanında fare logolu bir simgesi vardır. Fareyi okur, hareketi ve tıkları Windows'a verir, ekstra tuşları klavye kısayollarına çevirir.<br>• <b>Ayar penceresi</b>: tuş atama, profil, canlı test.</dd>
+    <dt>Modlar</dt>
+    <dd>Farenin mod tuşu 3 mod arasında döner. Her modda aynı tuş farklı bir kısayol gönderebilir. "Mod seçilince gönder" ise mod değiştiği anda oyuna bir kısayol yollar (örneğin aksiyon çubuğunu değiştirmek için).</dd>
+  </dl>
+  <div class="warn"><b>Önemli:</b> Kurulumdan sonra fare tamamen bu programla çalışır. <code>mmo7.exe</code> kapalıyken fare hareket etmez. Bu yüzden kurulum sırasında yanında ikinci bir fare ya da klavye olsun ve programı Windows açılışında başlatmayı aç.</div>
+
+  <h2 id="tr-setup">2. Kurulum</h2>
+  <p>Kurulum bir kez yapılır; Windows bunu hatırlar. İki yol var: <b>otomatik</b> (önerilen) ya da <b>elle</b> (Zadig ile). İkisi de aynı sonucu verir.</p>
+
+  <div class="card auto">
+    <h3><span class="badge">ÖNERİLEN</span>A) Otomatik kurulum</h3>
+    <ol>
+      <li>Eski Mad Catz yazılımı yüklüyse önce kaldır (<i>Ayarlar → Uygulamalar</i>).</li>
+      <li>MMO 7'yi tak ve <code>mmo7.exe</code>'yi aç. Saatin yanında fare logolu simge belirir; simgeye çift tıklayınca ayar penceresi açılır.</li>
+      <li>Pencerenin üstünde sarı bir şerit görürsün: <i>"WinUSB sürücüsü kurulu değil"</i>. <b>Otomatik kur</b>'a bas.</li>
+      <li>Windows yönetici izni sorar; <b>Evet</b> de.</li>
+      <li>Birkaç saniye sonra sarı şerit kaybolur ve fare tekrar hareket eder. Bitti.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">Ne yapar? Windows'un kendi WinUSB sürücüsünü (<code>winusb.inf</code>) MMO 7'ye kurar ve programın fareyi bulacağı kimliği kaydeder. İnternetten bir şey indirmez, sertifika eklemez. Başarısız olursa B yolunu kullan.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">ELLE</span>B) Zadig ile kurulum</h3>
+    <ol>
+      <li>Eski Mad Catz yazılımı yüklüyse önce kaldır.</li>
+      <li>Zadig'i resmi sitesinden indir: <code>zadig.akeo.ie</code> (kurulum gerektirmez). Çalıştır, yönetici iznine <b>Evet</b> de.</li>
+      <li>Üst menüden <b>Options → List All Devices</b> seçeneğini işaretle.</li>
+      <li>Açılır listeden MMO 7'yi seç ("Mad Catz M.M.O.7", "USB Input Device" gibi görünebilir).<br>
+          <b>Mutlaka kontrol et:</b> alttaki <b>USB ID</b> kutularında <code>0738</code> ve <code>1713</code> yazmalı. Başka sayılar varsa yanlış cihazı (örneğin klavyeni) seçmişsindir.</li>
+      <li>Yeşil okun sağındaki kutuda <b>WinUSB</b> seçili olsun.</li>
+      <li><b>Replace Driver</b>'a bas ve bitmesini bekle (1–2 dakika). Fare bu anda durur; bu normal.</li>
+      <li><code>mmo7.exe</code>'yi aç; fare tekrar hareket eder.</li>
+    </ol>
+  </div>
+
+  <h3>Son adım: açılışta başlat</h3>
+  <p>Ayar penceresinde <b>dişli → Genel → Windows açılışında başlat</b>'ı aç (ya da tepsi simgesine sağ tıkla → <b>Windows açılışında başlat</b>). Böylece bilgisayar her açıldığında fare kendiliğinden çalışır.</p>
+
+  <h2 id="tr-use">3. Kullanım</h2>
+  <table>
+    <tr><th>Ne</th><th>Nasıl</th></tr>
+    <tr><td>Ayar penceresini aç</td><td>Tepsideki fare logolu simgeye çift tıkla ya da sağ tık → <b>Ayarlar</b></td></tr>
+    <tr><td>Tuşa kısayol ata</td><td>Kartına <b>sol tıkla</b>, sonra klavyede kombinasyona bas (örn. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Num1</kbd>)</td></tr>
+    <tr><td>Atamayı temizle</td><td>Kartına <b>sağ tıkla</b></td></tr>
+    <tr><td>Hangi mod düzenleniyor</td><td>Üstteki <b>MODE 1 / 2 / 3</b> sekmeleri. Farenin o anki modunun yanında küçük camgöbeği nokta görünür</td></tr>
+    <tr><td>Canlı test</td><td>Fareden bir tuşa bas: o tuşun kartı ve çizimdeki noktası parlar</td></tr>
+    <tr><td>Nokta yanlış yerde</td><td><b>Konumları düzenle</b> → noktaları sürükle → <b>Konumları kaydet</b></td></tr>
+    <tr><td>Değişiklikleri uygula</td><td><b>Kaydet</b>. Sürücü yeni ayarı hemen kullanır; yeniden başlatma gerekmez</td></tr>
+    <tr><td>Ayarlar</td><td>Sağ üstteki <b>dişli</b> simgesi. İçinde: dil, Windows açılışında başlat, imleç hızı, profil, sürücü, hakkında</td></tr>
+    <tr><td>İmleç hızı</td><td><b>Ayarlar → Fare</b>. Farenin kendi DPI tuşuyla birlikte çalışır; Kaydet'e basınca uygulanır</td></tr>
+    <tr><td>Eski Mad Catz profili</td><td><b>Ayarlar → Profil → Profil aç (.pr0)</b>: eski profilindeki bütün atamaları ve modları alır</td></tr>
+    <tr><td>Profil yedeği / paylaşma</td><td><b>Ayarlar → Profil → Dışa aktar / İçe aktar</b> (.json)</td></tr>
+    <tr><td>Dil</td><td><b>Ayarlar → Genel → Dil</b> (TR / EN)</td></tr>
+    <tr><td>Pencereyi tepsiye küçült</td><td>Sağ üstteki <b>—</b> düğmesi. Pencere kapanır, sürücü tepside çalışmaya devam eder; geri açmak için tepsi simgesine çift tıkla</td></tr>
+    <tr><td>Sürücü onarımı</td><td><b>Ayarlar → Sürücü → WinUSB'yi yeniden kur</b></td></tr>
+  </table>
+  <p>Sol ve sağ tık bilerek atanamaz; yanlışlıkla kaybedilmesinler diye.</p>
+
+  <h2 id="tr-trouble">4. Sorun giderme</h2>
+  <h3>Fare hareket etmiyor</h3>
+  <p><code>mmo7.exe</code> çalışıyor mu? Saatin yanında fare logolu simgeye bak (gizli simgeler okunun altında olabilir). Yoksa <code>mmo7.exe</code>'yi aç.</p>
+  <h3>Bir tuş oyunda çalışmıyor</h3>
+  <ol>
+    <li>Ayar penceresini aç ve tuşa bas. <b>Kartı parlıyorsa</b> fare ve tuş sağlam; sorun kısayolda ya da oyundadır.</li>
+    <li>Kısayolda <code>Num</code> tuşu varsa <b>NumLock açık</b> olmalı; kapalıyken numpad tuşları farklı tuşlara dönüşür.</li>
+    <li>Oyunun tuş atama ekranında bir aksiyona tıkla ve fare tuşuna bas; oyunun hangi kısayolu gördüğünü orada görürsün.</li>
+    <li><b>Hiçbir kart parlamıyorsa</b> o tuş fareden hiç gelmiyor demektir (tuşun kendisi arızalı olabilir).</li>
+  </ol>
+  <h3>"MMO 7 bulunamadı"</h3>
+  <p>Fareyi çıkarıp tak. İlk kez kuruyorsan 2. bölümdeki adımları uygula.</p>
+  <h3>Ayrıntılı kayıt</h3>
+  <p>Program yaptıklarını <code>%APPDATA%\MMO7\mmo7_log.txt</code> dosyasına yazar. Bir sorun bildirirken bu dosyayı ekle.</p>
+
+  <h2 id="tr-undo">5. Geri alma</h2>
+  <ol>
+    <li>Tepsideki fare logolu simgeye sağ tıkla → <b>Windows açılışında başlat</b> işaretini kaldır → <b>Çıkış</b>.</li>
+    <li><i>Aygıt Yöneticisi</i>'ni aç → <i>Universal Serial Bus devices</i> altında MMO 7'ye sağ tıkla → <b>Cihazı kaldır</b> → <b>"Bu aygıtın sürücüsünü kaldırmayı dene"</b> kutusunu işaretle.</li>
+    <li>Fareyi çıkarıp tak. Windows standart fare sürücüsüne döner (yine sadece 5 tuş çalışır).</li>
+  </ol>
+
+  <h2 id="tr-files">6. Dosyalar</h2>
+  <table>
+    <tr><th>Dosya</th><th>İçerik</th></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Tuş atamaları ve modlar</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Çizimdeki nokta konumları</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Dil seçimi</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Kayıt (sorun giderme için)</td></tr>
+  </table>
+</div>
+
+<!-- ======================= ENGLISH ======================= -->
+<div data-l="en">
+  <h1>MMO 7 Key Manager</h1>
+  <p class="lead">Use every button of your Mad Catz M.M.O.7 on Windows 11, without the old Mad Catz software.</p>
+  <nav>
+    <a href="#en-what">1. What is what?</a><a href="#en-setup">2. Setup</a><a href="#en-use">3. Usage</a>
+    <a href="#en-trouble">4. Troubleshooting</a><a href="#en-undo">5. Undo</a><a href="#en-files">6. Files</a>
+  </nav>
+
+  <h2 id="en-what">1. What is what?</h2>
+  <p>Knowing the pieces first makes it clear what each setup step does and why.</p>
+  <dl>
+    <dt>The problem</dt>
+    <dd>The mouse tells Windows "I have 22 buttons". Windows' own mouse driver only passes on the first 5 (left, right, middle, back, forward); the thumb panel buttons never reach any program.</dd>
+    <dt>Old Mad Catz driver</dt>
+    <dd>From 2017. Windows 11's <b>Memory Integrity</b> security feature marks it incompatible and blocks it. Running it would mean turning that protection off; this program avoids that.</dd>
+    <dt>WinUSB</dt>
+    <dd>Windows' own, Microsoft-signed generic USB driver. It does not use the mouse itself; it hands it straight to this program, so the program sees all 22 buttons.</dd>
+    <dt>Zadig</dt>
+    <dd>A free tool that replaces a device's driver with WinUSB. Only needed for the <b>manual setup</b>; the automatic setup works without it.</dd>
+    <dt>mmo7.exe</dt>
+    <dd>One file, two jobs:<br>• <b>Driver</b>: runs in the background with a mouse-logo icon next to the clock. Reads the mouse, passes movement and clicks to Windows, turns the extra buttons into keyboard shortcuts.<br>• <b>Settings window</b>: key assignment, profiles, live test.</dd>
+    <dt>Modes</dt>
+    <dd>The mouse's mode button cycles through 3 modes. The same button can send a different shortcut in each mode. "Send on mode switch" sends a shortcut to the game the moment the mode changes (for example to switch action bars).</dd>
+  </dl>
+  <div class="warn"><b>Important:</b> after setup the mouse runs entirely through this program. While <code>mmo7.exe</code> is closed the mouse does not move. Keep a second mouse or the keyboard handy during setup, and enable starting with Windows.</div>
+
+  <h2 id="en-setup">2. Setup</h2>
+  <p>Setup is done once; Windows remembers it. There are two ways: <b>automatic</b> (recommended) or <b>manual</b> (with Zadig). Both give the same result.</p>
+
+  <div class="card auto">
+    <h3><span class="badge">RECOMMENDED</span>A) Automatic setup</h3>
+    <ol>
+      <li>If the old Mad Catz software is installed, uninstall it first (<i>Settings → Apps</i>).</li>
+      <li>Plug in the MMO 7 and open <code>mmo7.exe</code>. A mouse-logo icon appears next to the clock; double-click it to open the settings window.</li>
+      <li>A yellow strip at the top says <i>"WinUSB driver is not installed"</i>. Press <b>Install automatically</b>.</li>
+      <li>Windows asks for administrator permission; click <b>Yes</b>.</li>
+      <li>After a few seconds the yellow strip disappears and the mouse moves again. Done.</li>
+    </ol>
+    <p style="color:var(--muted);margin-bottom:0">What does it do? It installs Windows' own WinUSB driver (<code>winusb.inf</code>) on the MMO 7 and registers the ID the program uses to find the mouse. It downloads nothing and adds no certificates. If it fails, use way B.</p>
+  </div>
+
+  <div class="card">
+    <h3><span class="badge gray">MANUAL</span>B) Setup with Zadig</h3>
+    <ol>
+      <li>If the old Mad Catz software is installed, uninstall it first.</li>
+      <li>Download Zadig from its official site: <code>zadig.akeo.ie</code> (no installation needed). Run it and allow administrator permission.</li>
+      <li>In the menu, tick <b>Options → List All Devices</b>.</li>
+      <li>Pick the MMO 7 from the drop-down (it may show as "Mad Catz M.M.O.7" or "USB Input Device").<br>
+          <b>Always check:</b> the <b>USB ID</b> boxes below must read <code>0738</code> and <code>1713</code>. Any other numbers mean you picked the wrong device (for example your keyboard).</li>
+      <li>The box to the right of the green arrow must say <b>WinUSB</b>.</li>
+      <li>Press <b>Replace Driver</b> and wait (1–2 minutes). The mouse stops at this point; that is expected.</li>
+      <li>Open <code>mmo7.exe</code>; the mouse moves again.</li>
+    </ol>
+  </div>
+
+  <h3>Last step: start with Windows</h3>
+  <p>In the settings window turn on <b>gear → General → Start with Windows</b> (or right-click the tray icon → <b>Start with Windows</b>). The mouse then works every time the PC starts.</p>
+
+  <h2 id="en-use">3. Usage</h2>
+  <table>
+    <tr><th>What</th><th>How</th></tr>
+    <tr><td>Open the settings window</td><td>Double-click the mouse-logo tray icon, or right-click → <b>Settings</b></td></tr>
+    <tr><td>Assign a shortcut</td><td><b>Left-click</b> the button's card, then press the combination on your keyboard (e.g. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Num1</kbd>)</td></tr>
+    <tr><td>Clear an assignment</td><td><b>Right-click</b> the card</td></tr>
+    <tr><td>Which mode you are editing</td><td>The <b>MODE 1 / 2 / 3</b> tabs at the top. A small cyan dot marks the mouse's current mode</td></tr>
+    <tr><td>Live test</td><td>Press a mouse button: its card and its dot on the drawing light up</td></tr>
+    <tr><td>A dot is in the wrong place</td><td><b>Edit positions</b> → drag the dots → <b>Save positions</b></td></tr>
+    <tr><td>Apply changes</td><td><b>Save</b>. The driver uses the new settings right away; no restart needed</td></tr>
+    <tr><td>Settings</td><td>The <b>gear</b> icon at the top right. Inside: language, start with Windows, pointer speed, profile, driver, about</td></tr>
+    <tr><td>Pointer speed</td><td><b>Settings → Mouse</b>. Works together with the mouse's own DPI button; applied when you press Save</td></tr>
+    <tr><td>Old Mad Catz profile</td><td><b>Settings → Profile → Open profile (.pr0)</b>: imports every assignment and mode of your old profile</td></tr>
+    <tr><td>Back up / share a profile</td><td><b>Settings → Profile → Export / Import</b> (.json)</td></tr>
+    <tr><td>Language</td><td><b>Settings → General → Language</b> (TR / EN)</td></tr>
+    <tr><td>Minimize to tray</td><td>The <b>—</b> button at the top right. The window closes, the driver keeps running in the tray; double-click the tray icon to reopen</td></tr>
+    <tr><td>Repair the driver</td><td><b>Settings → Driver → Reinstall WinUSB</b></td></tr>
+  </table>
+  <p>Left and right click cannot be reassigned, on purpose, so they cannot be lost by accident.</p>
+
+  <h2 id="en-trouble">4. Troubleshooting</h2>
+  <h3>The mouse does not move</h3>
+  <p>Is <code>mmo7.exe</code> running? Look for the mouse-logo tray icon next to the clock (it may be under the hidden icons arrow). If not, open <code>mmo7.exe</code>.</p>
+  <h3>A button does nothing in the game</h3>
+  <ol>
+    <li>Open the settings window and press the button. <b>If its card lights up</b>, the mouse and button are fine; the problem is the shortcut or the game.</li>
+    <li>If the shortcut uses a <code>Num</code> key, <b>NumLock must be on</b>; with it off, numpad keys turn into other keys.</li>
+    <li>In the game's key binding screen, click an action and press the mouse button; you will see which shortcut the game receives.</li>
+    <li><b>If no card lights up</b>, the button never arrives from the mouse (the switch itself may be faulty).</li>
+  </ol>
+  <h3>"MMO 7 not found"</h3>
+  <p>Unplug and replug the mouse. If this is your first time, follow the steps in section 2.</p>
+  <h3>Detailed log</h3>
+  <p>The program writes what it does to <code>%APPDATA%\MMO7\mmo7_log.txt</code>. Attach this file when reporting a problem.</p>
+
+  <h2 id="en-undo">5. Undo</h2>
+  <ol>
+    <li>Right-click the mouse-logo tray icon → untick <b>Start with Windows</b> → <b>Exit</b>.</li>
+    <li>Open <i>Device Manager</i> → under <i>Universal Serial Bus devices</i>, right-click the MMO 7 → <b>Uninstall device</b> → tick <b>"Attempt to remove the driver for this device"</b>.</li>
+    <li>Unplug and replug the mouse. Windows goes back to its standard mouse driver (again only 5 buttons work).</li>
+  </ol>
+
+  <h2 id="en-files">6. Files</h2>
+  <table>
+    <tr><th>File</th><th>Contents</th></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_keys.json</code></td><td>Button assignments and modes</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\layout.json</code></td><td>Dot positions on the drawing</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\ui.json</code></td><td>Language choice</td></tr>
+    <tr><td><code>%APPDATA%\MMO7\mmo7_log.txt</code></td><td>Log (for troubleshooting)</td></tr>
+  </table>
+</div>
+
+<footer>MMO 7 Key Manager · Mad Catz M.M.O.7 (VID 0738 / PID 1713)</footer>
+</main>
+<script>
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.getElementById('b-tr').className = l === 'tr' ? 'on' : '';
+    document.getElementById('b-en').className = l === 'en' ? 'on' : '';
+    document.title = l === 'tr' ? 'MMO 7 Tuş Yöneticisi — Yardım' : 'MMO 7 Key Manager — Help';
+  }
+  setLang(document.documentElement.lang === 'tr' ? 'tr' : 'en');
+</script>
+</body>
+</html>
