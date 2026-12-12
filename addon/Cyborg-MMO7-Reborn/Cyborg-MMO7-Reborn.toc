@@ -5,8 +5,8 @@
 ## Version: 12.1.0-2
 ## LoadOnDemand: 0
 ## Category: Peripherals
-## Notes: Cyborg MMO7 Addon, originally by Mad Catz Inc., now maintained by Malaofu.
-## Notes-ruRU: Cyborg MMO7 Addon, изначально разработанный Mad Catz Inc., в настоящее время поддерживаемый Malaofu.
+## Notes: Mad Catz MMO 7 mouse buttons for World of Warcraft, works with the MMO 7 program.
+## Notes-ruRU: Кнопки мыши Mad Catz MMO 7 для World of Warcraft, работает с программой MMO 7.
 ## SavedVariablesPerCharacter: CyborgMMO7SaveData
 ## SavedVariables: CyborgMMO_ProfileKeyBindings CyborgMMO_ProfileModeKeyBindings
 
