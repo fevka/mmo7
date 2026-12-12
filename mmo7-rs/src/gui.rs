@@ -946,14 +946,14 @@ impl App {
                 ui.painter().image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
                 ui.add_space(6.0);
             }
-            // logo yazisi: "M.M.O" beyaz, "7" camgobegi (arcadium .logo span)
+            // logo yazisi: "M.M.O." beyaz, "7" camgobegi (orijinal kutudaki gibi noktali yazim)
             let p = ui.painter();
-            let g1 = p.layout_no_wrap("M.M.O".into(), bold(24.0), Color32::WHITE);
-            let g2 = p.layout_no_wrap(" 7".into(), bold(24.0), PRIMARY);
-            let (r, _) = ui.allocate_exact_size(vec2(g1.size().x + g2.size().x, 40.0), Sense::hover());
+            let g1 = p.layout_no_wrap("M.M.O.".into(), bold(24.0), Color32::WHITE);
+            let g2 = p.layout_no_wrap("7".into(), bold(24.0), PRIMARY);
+            let (r, _) = ui.allocate_exact_size(vec2(g1.size().x + 2.0 + g2.size().x, 40.0), Sense::hover());
             let y = r.center().y - g1.size().y / 2.0;
             ui.painter().galley(pos2(r.left(), y), g1.clone(), Color32::WHITE);
-            ui.painter().galley(pos2(r.left() + g1.size().x, y), g2, PRIMARY);
+            ui.painter().galley(pos2(r.left() + g1.size().x + 2.0, y), g2, PRIMARY);
             ui.add_space(44.0);
 
             // mod sekmeleri (arcadium .tab-button)
