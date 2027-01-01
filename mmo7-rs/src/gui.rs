@@ -855,20 +855,12 @@ impl App {
         }
     }
 
-    /// Profil DPI kademesi: profil dosyasina (ve etkinse calisma kopyasina) hemen yazilir; surucu uygular.
-    fn apply_precision(&mut self, v: f32) {
-        self.cfg.precision = v;
+    /// Hiz, hassas nisan, DPI: yalniz bu ayar profil dosyasina (ve etkinse calisma kopyasina) hemen yazilir;
+    /// penceredeki kaydedilmemis diger degisiklikler yazilmaz.
+    fn apply_now(&mut self, change: impl Fn(&mut Config)) {
+        change(&mut self.cfg);
         let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
-        disk.precision = v;
-        if let Err(e) = self.profiles.save(&self.profile, &disk) {
-            self.status = format!("{}: {e}", self.t().save_failed);
-        }
-    }
-
-    fn apply_dpi(&mut self, d: Option<u32>) {
-        self.cfg.dpi = d;
-        let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
-        disk.dpi = d;
+        change(&mut disk);
         if let Err(e) = self.profiles.save(&self.profile, &disk) {
             self.status = format!("{}: {e}", self.t().save_failed);
         }
@@ -1480,26 +1472,12 @@ impl App {
         }
     }
 
-    /// Hizi aninda uygular: diskteki ayarin yalnizca hiz alanini degistirip yazar. Pencerede kaydedilmemis
-    /// tus degisiklikleri varsa onlara dokunmaz; surucu dosya degisince yeni hizi kendisi alir.
-    fn apply_speed(&mut self, v: f32) {
-        self.cfg.sensitivity = v;
-        let mut disk = self.profiles.load(&self.profile).unwrap_or_else(|_| self.cfg.clone());
-        disk.sensitivity = v;
-        match self.profiles.save(&self.profile, &disk) {
-            Ok(()) => crate::driver::log(&format!("hiz uygulandi: {v:.2}")),
-            Err(e) => {
-                crate::driver::log(&format!("hiz yazilamadi: {e}"));
-                self.status = format!("{}: {e}", self.t().save_failed);
-            }
-        }
-    }
-
     fn flush_speed(&mut self, ctx: &egui::Context) {
         let Some(t0) = self.speed_pending else { return };
         if ctx.input(|i| i.time) - t0 >= 0.15 {
             self.speed_pending = None;
-            self.apply_speed(self.cfg.sensitivity);
+            let v = self.cfg.sensitivity;
+            self.apply_now(|c| c.sensitivity = v);
         } else {
             ctx.request_repaint_after(std::time::Duration::from_millis(60));
         }
@@ -1638,10 +1616,10 @@ impl App {
             });
         });
         if let Some(d) = dpi_pick {
-            self.apply_dpi(d);
+            self.apply_now(|c| c.dpi = d);
         }
         if let Some(v) = precision_pick {
-            self.apply_precision(v);
+            self.apply_now(|c| c.precision = v);
         }
         if commit {
             // oynatma 150 ms durunca diske yazilir (update() -> flush_speed); her karede yazilmaz

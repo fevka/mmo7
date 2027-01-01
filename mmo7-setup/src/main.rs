@@ -157,6 +157,21 @@ fn same_path(a: &Path, b: &Path) -> bool {
     a.display().to_string().eq_ignore_ascii_case(&b.display().to_string())
 }
 
+/// Kurulum/kaldirma yarida kalirsa: imleci program oynatir, kapali kalmasin.
+fn start_driver(exe: &Path) {
+    let _ = Command::new(exe).arg("--tepsi").current_dir(system_dir()).spawn();
+}
+
+/// kaldir.exe (bu exe'nin kopyasi) ve Uygulamalar listesi kaydi.
+fn write_uninstaller(dir: &Path) -> Result<(), String> {
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let uninstaller = dir.join("kaldir.exe");
+    if !same_path(&me, &uninstaller) {
+        std::fs::copy(&me, &uninstaller).map_err(|e| format!("{}: {e}", t().e_write_uninst))?;
+    }
+    write_uninstall_entry(dir)
+}
+
 /// Kurulum (arka plan isparcaciginda). Donus: bitis ekraninda gosterilecek notlar.
 /// `step(oran, yazi)`: ilerleme cubugu icin, adimin basinda cagrilir.
 fn install(dir: &Path, desktop: bool, autostart: bool, driver: bool, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String> {
@@ -173,17 +188,15 @@ fn install(dir: &Path, desktop: bool, autostart: bool, driver: bool, step: &dyn 
     if let Err(e) = std::fs::rename(&new, &exe) {
         let _ = std::fs::remove_file(&new);
         if had_old {
-            let _ = Command::new(&exe).current_dir(system_dir()).spawn(); // fare tuslari calismaya devam etsin
+            start_driver(&exe);
         }
         return Err(format!("{}: {e}", t().e_replace_app));
     }
-    let me = std::env::current_exe().map_err(|e| e.to_string())?;
-    let uninstaller = dir.join("kaldir.exe");
     step(0.5, t().s_uninstaller);
-    if !same_path(&me, &uninstaller) {
-        std::fs::copy(&me, &uninstaller).map_err(|e| format!("{}: {e}", t().e_write_uninst))?;
+    if let Err(e) = write_uninstaller(dir) {
+        start_driver(&exe);
+        return Err(e);
     }
-    write_uninstall_entry(dir)?;
 
     let mut notes = vec![];
     step(0.62, t().s_shortcuts);
@@ -227,9 +240,13 @@ fn uninstall(dir: &Path, step: &dyn Fn(f32, &str)) -> Result<Vec<String>, String
     let notes = vec![t().n_kept.to_string()];
     // program olmadan WinUSB'deki fare hareket etmez: once Windows'un normal fare surucusune dondur
     step(0.25, t().s_mouse_back);
-    if exe.exists() && !run_app(&exe, &["--kaldir-surucu"]) {
+    if !exe.exists() {
+        // ornegin antivirus sildi: fareyi geri dondurecek program bu exe'nin icinde
+        std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&exe, APP)).map_err(|e| format!("{}: {e}", t().e_write_app))?;
+    }
+    if !run_app(&exe, &["--kaldir-surucu"]) {
         // fare WinUSB'de kaldi: program silinirse imlec hic hareket etmez. Kaldirmayi durdur, programi geri baslat.
-        let _ = Command::new(&exe).arg("--tepsi").current_dir(dir).spawn();
+        start_driver(&exe);
         return Err(t().e_mouse_stuck.to_string());
     }
     step(0.45, t().s_task);

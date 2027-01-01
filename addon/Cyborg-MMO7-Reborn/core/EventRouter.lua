@@ -105,6 +105,9 @@ function eventHandlers.PLAYER_REGEN_DISABLED()
 end
 
 function eventHandlers.PLAYER_REGEN_ENABLED()
+	if Core.Runtime.settings then
+		Core.UI.SetMainPageSize(Core.Runtime.settings.Plugin) -- savasta istenen boyut
+	end
 	if Core.Runtime.autoClosed then
 		Core.Runtime.autoClosed = false
 		Core.UI.Main.Open()

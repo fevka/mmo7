@@ -159,7 +159,6 @@ pub fn actions(profile: &str) -> Actions {
 
 /// Ilk calismada hazir profilleri profil klasorune yazar (ayni adli profil varsa ona dokunmaz).
 pub fn seed(profiles: &Profiles) {
-    fix_old_wow(profiles);
     let mark = profiles.dir().join(SEED_MARK);
     if mark.exists() {
         return;
@@ -174,42 +173,6 @@ pub fn seed(profiles: &Profiles) {
         }
     }
     let _ = std::fs::write(mark, "");
-}
-
-/// Ilk surumun yazdigi WoW profili: Mad Catz'in orijinal profili, eklentiyle uyusmuyordu (mod 3 "[" ile).
-const OLD_WOW: &str = include_str!("../testdata/mmo7_keys.json");
-
-/// shortcut: ilk surumun yazdigi WoW profilinde yalniz hala o surumun degerini tasiyan tuslar dogrusuyla
-/// degistirilir; kullanicinin degistirdigi tuslara dokunulmaz. O surum kisa sure kullanildi, birkac surum
-/// sonra bu duzeltme silinebilir.
-fn fix_old_wow(profiles: &Profiles) {
-    let Ok(mut cur) = profiles.load(WOW_NAME) else { return };
-    let old: Config = serde_json::from_str(OLD_WOW).expect("gomulu eski WoW profili");
-    let new = preset_config(WOW_NAME).unwrap();
-    let mut changed = false;
-    for ((c, o), n) in cur.modes.iter_mut().zip(&old.modes).zip(&new.modes) {
-        if c.on_enter == o.on_enter && o.on_enter != n.on_enter {
-            c.on_enter = n.on_enter.clone();
-            changed = true;
-        }
-        let buttons: std::collections::BTreeSet<String> = o.keys.keys().chain(n.keys.keys()).cloned().collect();
-        for b in buttons {
-            if c.keys.get(&b) == o.keys.get(&b) && o.keys.get(&b) != n.keys.get(&b) {
-                match n.keys.get(&b) {
-                    Some(v) => c.keys.insert(b.clone(), v.clone()),
-                    None => c.keys.remove(&b),
-                };
-                c.labels.remove(&b);
-                changed = true;
-            }
-        }
-    }
-    if changed {
-        match profiles.save(WOW_NAME, &cur) {
-            Ok(()) => crate::driver::log("WoW profili eklentiyle eslesecek sekilde duzeltildi"),
-            Err(e) => crate::driver::log(&format!("WoW profili duzeltilemedi: {e}")),
-        }
-    }
 }
 
 /// Oyunun programlarindan biri icin kural var mi.
@@ -321,30 +284,6 @@ mod tests {
         sent.sort();
         sent.dedup();
         assert_eq!(sent.len(), n, "ayni kisayol iki tusta");
-    }
-
-    #[test]
-    fn old_wow_preset_is_fixed() {
-        let d = std::env::temp_dir().join(format!("mmo7_wowfix_{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        let p = Profiles::at(&d);
-        seed(&p);
-        let new = preset_config(WOW_NAME).unwrap();
-        // ilk surumun yazdigi profil, kullanici bir tusunu degistirmis
-        let mut old: Config = serde_json::from_str(OLD_WOW).unwrap();
-        old.modes[0].keys.insert("4".into(), "f9".into());
-        p.save(WOW_NAME, &old).unwrap();
-        seed(&p); // isaret var: yalniz duzeltme calisir
-        let fixed = p.load(WOW_NAME).unwrap();
-        assert_eq!(fixed.modes[0].keys["4"], "f9", "kullanicinin tusu korunur");
-        let mut expect = new.clone();
-        expect.modes[0].keys.insert("4".into(), "f9".into());
-        assert_eq!(fixed, expect, "geri kalan her sey eklentiyle eslesir");
-        // dogru profil degismez
-        p.save(WOW_NAME, &new).unwrap();
-        seed(&p);
-        assert_eq!(p.load(WOW_NAME).unwrap(), new);
-        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

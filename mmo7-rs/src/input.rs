@@ -57,7 +57,7 @@ pub fn button(n: u32, down: bool) {
 
 /// NumLock'a bagli numpad tarama kodu -> sabit sanal tus. Yalniz tarama koduyla gonderilince Windows
 /// bunlari NumLock kapaliyken End/Home/oklar yapiyordu (num1 -> End); VK verilince NumLock'tan bagimsiz.
-fn numpad_vk(scan: u16) -> Option<VIRTUAL_KEY> {
+pub fn numpad_vk(scan: u16) -> Option<VIRTUAL_KEY> {
     Some(match scan {
         0x52 => VK_NUMPAD0, 0x4F => VK_NUMPAD1, 0x50 => VK_NUMPAD2, 0x51 => VK_NUMPAD3, 0x4B => VK_NUMPAD4,
         0x4C => VK_NUMPAD5, 0x4D => VK_NUMPAD6, 0x47 => VK_NUMPAD7, 0x48 => VK_NUMPAD8, 0x49 => VK_NUMPAD9,
@@ -176,13 +176,16 @@ pub fn text(s: &str) {
     send_keys(s.encode_utf16().flat_map(|c| [key(c, 0), key(c, KEYEVENTF_KEYUP)]));
 }
 
+// Kilit gonderme bitene kadar tutulur: makro ile fare tusu ayni Ctrl'i kullanirken olaylar ters sirayla gitmesin.
 pub fn press(scans: &[u16]) {
-    let down = count_down(&mut DOWN.lock().unwrap(), scans);
+    let mut d = DOWN.lock().unwrap();
+    let down = count_down(&mut d, scans);
     send_keys(down.into_iter().map(|s| key_input(s, false)));
 }
 
 pub fn release(scans: &[u16]) {
-    let up = count_up(&mut DOWN.lock().unwrap(), scans);
+    let mut d = DOWN.lock().unwrap();
+    let up = count_up(&mut d, scans);
     send_keys(up.into_iter().map(|s| key_input(s, true)));
 }
 

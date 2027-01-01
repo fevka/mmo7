@@ -77,6 +77,10 @@ function RatPageModel_methods:LoadData()
 			if buttonData and buttonData.type then
 				local object = Core.Objects.Create(buttonData.type, buttonData.detail, buttonData.subdetail)
 				self:SetObjectOnButtonNoUpdate(button, mode, object)
+				if not object then
+					-- bos birakilirsa baska bir tus degisince PersistBindings bu atamayi kalici silerdi
+					self.objects[mode][button] = Core.Objects.Placeholder(buttonData.type, buttonData.detail, buttonData.subdetail)
+				end
 			else
 				self:SetObjectOnButtonNoUpdate(button, mode, nil)
 			end

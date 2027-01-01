@@ -22,6 +22,8 @@
 - **Profile göre DPI kademesi.** O anki kademe doğrudan fareden okunur.
 - **6 dil:** İngilizce, Türkçe, Almanca, İspanyolca, Basitleştirilmiş Çince ve Japonca. Kurulum da aynı dilleri kullanır.
 
+**Bilinen sınır:** imleci program oynatır; Windows, kilit ekranında ve yönetici izni sorusunda program girdisini engeller. Orada klavyeyi (ya da başka bir fareyi) kullan.
+
 ## İndirme
 
 `MMO7-Setup.exe`'yi [Releases](https://github.com/fevka/mmo7/releases) sayfasından indir, fareyi tak ve çalıştır. WoW eklentisi aynı sürüme zip olarak eklidir.
@@ -58,4 +60,6 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 
 `addon/Cyborg-MMO7-Reborn` klasörünü `World of Warcraft\_forever_\Interface\AddOns\` içine kopyala.
 
-Eklenti GNU GPL v2 ya da sonrası ile lisanslıdır.
+## Lisans
+
+Program ve kurulum [GNU GPL v3](LICENSE) ya da sonrası ile, eklenti [GNU GPL v2](addon/Cyborg-MMO7-Reborn/LICENSE) ya da sonrası ile lisanslıdır.

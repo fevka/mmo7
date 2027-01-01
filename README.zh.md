@@ -22,6 +22,8 @@
 - **每个配置文件的 DPI 档位。** 当前档位直接从鼠标读取。
 - **6 种语言：** 英语、土耳其语、德语、西班牙语、简体中文和日语。安装程序使用相同的语言。
 
+**已知限制：**指针由本程序移动，而 Windows 会在锁屏界面和管理员权限提示中阻止程序输入。请在这些界面使用键盘（或另一只鼠标）。
+
 ## 下载
 
 从 [Releases](https://github.com/fevka/mmo7/releases) 页面下载 `MMO7-Setup.exe`，连接鼠标后运行。魔兽世界插件以 zip 形式附在同一版本中。
@@ -58,4 +60,6 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 
 将 `addon/Cyborg-MMO7-Reborn` 文件夹复制到 `World of Warcraft\_forever_\Interface\AddOns\`。
 
-该插件采用 GNU GPL v2 或更高版本许可。
+## 许可证
+
+程序和安装程序采用 [GNU GPL v3](LICENSE) 或更高版本许可，插件采用 [GNU GPL v2](addon/Cyborg-MMO7-Reborn/LICENSE) 或更高版本许可。

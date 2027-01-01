@@ -22,6 +22,8 @@ Key manager, driver setup and WoW addon for the **Mad Catz M.M.O.7** mouse. No o
 - **DPI level per profile.** The current level is read straight from the mouse.
 - **6 languages:** English, Turkish, German, Spanish, Simplified Chinese and Japanese. The installer uses the same languages.
 
+**Known limit:** the program moves the pointer, and Windows blocks program input on the lock screen and at administrator permission prompts. Use the keyboard (or another mouse) there.
+
 ## Download
 
 Get `MMO7-Setup.exe` from the [Releases](https://github.com/fevka/mmo7/releases) page, plug in the mouse and run it. The WoW addon is attached to the same release as a zip.
@@ -58,4 +60,6 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 
 Copy the `addon/Cyborg-MMO7-Reborn` folder into `World of Warcraft\_forever_\Interface\AddOns\`.
 
-The addon is licensed under the GNU GPL v2 or later.
+## License
+
+The program and the installer are licensed under the [GNU GPL v3](LICENSE) or later. The addon is licensed under the [GNU GPL v2](addon/Cyborg-MMO7-Reborn/LICENSE) or later.

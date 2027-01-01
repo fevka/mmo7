@@ -86,7 +86,8 @@ end
 function Core.UI.SetMainPageSize(percent)
 	local frames = getFrames()
 	local mainPage = frames and frames.GetMainPage and frames.GetMainPage() or _G.CyborgMMO_MainPage
-	if mainPage then
+	-- pencere savasta korumali; PLAYER_REGEN_ENABLED boyutu yeniden uygular
+	if mainPage and not InCombatLockdown() then
 		mainPage:SetScale(percent)
 	end
 	if Core.Runtime.settingsLoaded then

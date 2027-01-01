@@ -147,23 +147,37 @@ pub fn run() -> Result<(), String> {
     menu.append_items(&[&pm.sub, &load, &auto_item, &PredefinedMenuItem::separator(), &settings, &autostart, &PredefinedMenuItem::separator(), &quit])
         .map_err(|e| e.to_string())?;
     let (rgba, w, h) = sys::icon_rgba();
-    let tray = TrayIconBuilder::new()
-        .with_menu(Box::new(menu))
-        .with_tooltip("MMO 7")
-        .with_icon(Icon::from_rgba(rgba, w, h).map_err(|e| e.to_string())?)
-        .build()
-        .map_err(|e| e.to_string())?;
+    let icon = Icon::from_rgba(rgba, w, h).map_err(|e| e.to_string())?;
+    // oturum acilirken gorev cubugu henuz olmayabilir: simge eklenemezse surucu durmasin, zamanlayici yine dener
+    let add_icon = || {
+        if unsafe { FindWindowW(crate::sys::wide("Shell_TrayWnd").as_ptr(), std::ptr::null()) }.is_null() {
+            return None;
+        }
+        TrayIconBuilder::new()
+            .with_menu(Box::new(menu.clone()))
+            .with_tooltip(tooltip.lock().unwrap().as_str())
+            .with_icon(icon.clone())
+            .build()
+            .map_err(|e| driver::log(&format!("tepsi simgesi eklenemedi, yeniden denenecek: {e}")))
+            .ok()
+    };
 
     unsafe {
+        let mut tray = add_icon();
         SetTimer(std::ptr::null_mut(), 0, 500, None); // otomatik profil ve profil menusu
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
             if msg.hwnd.is_null() && msg.message == WM_APP {
-                let _ = tray.set_tooltip(Some(tooltip.lock().unwrap().clone()));
+                if let Some(tray) = &tray {
+                    let _ = tray.set_tooltip(Some(tooltip.lock().unwrap().clone()));
+                }
             }
             if msg.hwnd.is_null() && msg.message == WM_TIMER {
+                if tray.is_none() {
+                    tray = add_icon();
+                }
                 auto.tick(&profiles);
                 auto_item.set_checked(auto.rules.enabled);
                 pm.refresh(&profiles);

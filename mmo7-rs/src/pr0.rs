@@ -184,14 +184,11 @@ mod tests {
         }
     }
 
-    /// Kullanicinin gercek WoW profili, Python surumunun urettigi ayarla birebir ayni olmali.
+    /// Mad Catz'in orijinal WoW profili bilinen dogru ayara cevrilmeli.
     #[test]
-    fn real_profile_matches_python_output() {
-        let pr0 = std::path::Path::new(r"D:\Mmo7Wow.pr0");
+    fn real_profile_converts() {
+        let pr0 = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), r"\testdata\Mmo7Wow.pr0"));
         let py = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), r"\testdata\mmo7_keys.json"));
-        if !pr0.exists() || !py.exists() {
-            return; // baska makinede atla
-        }
         let ours = load(pr0).unwrap();
         let theirs: Config = serde_json::from_str(&std::fs::read_to_string(py).unwrap()).unwrap();
         assert_eq!(ours, theirs);

@@ -128,6 +128,13 @@ function Core.Objects.Create(objectType, ...)
 	return object
 end
 
+-- Oyunun henuz (ya da artik) vermedigi buyu/esya/makro: atama ekranda soru isareti olur, kayitta kaybolmaz
+function Core.Objects.Placeholder(objectType, detail, subdetail)
+	local object = O.WowObject(objectType, detail, subdetail)
+	object.texture = "Interface\\Icons\\INV_Misc_QuestionMark"
+	return object
+end
+
 function Core.Objects.ClearBinding(key)
 	SetOverrideBinding(CyborgMMO_CallbackFactory.Frame, true, key, nil)
 	Core.Objects.ReleaseClickBindingCallback(key)

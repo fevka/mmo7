@@ -22,6 +22,8 @@
 - **プロファイルごとの DPI レベル。** 現在のレベルはマウスから直接読み取ります。
 - **6 言語：** 英語、トルコ語、ドイツ語、スペイン語、簡体字中国語、日本語。インストーラーも同じ言語に対応しています。
 
+**既知の制限：**ポインターはプログラムが動かしており、Windows はロック画面と管理者の許可画面でプログラムからの入力をブロックします。そこではキーボード（または別のマウス）を使ってください。
+
 ## ダウンロード
 
 [Releases](https://github.com/fevka/mmo7/releases) ページから `MMO7-Setup.exe` をダウンロードし、マウスを接続して実行します。WoW アドオンは同じリリースに zip で添付されています。
@@ -58,4 +60,6 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 
 `addon/Cyborg-MMO7-Reborn` フォルダーを `World of Warcraft\_forever_\Interface\AddOns\` にコピーします。
 
-このアドオンは GNU GPL v2 以降でライセンスされています。
+## ライセンス
+
+プログラムとインストーラーは [GNU GPL v3](LICENSE) 以降、アドオンは [GNU GPL v2](addon/Cyborg-MMO7-Reborn/LICENSE) 以降でライセンスされています。

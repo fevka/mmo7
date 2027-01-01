@@ -22,6 +22,8 @@ Tastenbelegung, Treibereinrichtung und WoW-Addon für die Maus **Mad Catz M.M.O.
 - **DPI-Stufe pro Profil.** Die aktuelle Stufe wird direkt von der Maus gelesen.
 - **6 Sprachen:** Englisch, Türkisch, Deutsch, Spanisch, vereinfachtes Chinesisch und Japanisch. Das Installationsprogramm nutzt dieselben Sprachen.
 
+**Bekannte Einschränkung:** Den Zeiger bewegt das Programm, und Windows blockiert Programmeingaben auf dem Sperrbildschirm und bei Administratorabfragen. Nimm dort die Tastatur (oder eine andere Maus).
+
 ## Download
 
 Lade `MMO7-Setup.exe` von der Seite [Releases](https://github.com/fevka/mmo7/releases) herunter, schließe die Maus an und starte die Datei. Das WoW-Addon liegt derselben Version als ZIP bei.
@@ -58,4 +60,6 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 
 Den Ordner `addon/Cyborg-MMO7-Reborn` nach `World of Warcraft\_forever_\Interface\AddOns\` kopieren.
 
-Das Addon steht unter der GNU GPL v2 oder neuer.
+## Lizenz
+
+Programm und Installer stehen unter der [GNU GPL v3](LICENSE) oder neuer, das Addon unter der [GNU GPL v2](addon/Cyborg-MMO7-Reborn/LICENSE) oder neuer.

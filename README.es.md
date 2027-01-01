@@ -22,6 +22,8 @@ Gestor de teclas, instalación del controlador y addon de WoW para el ratón **M
 - **Nivel de DPI por perfil.** El nivel actual se lee directamente del ratón.
 - **6 idiomas:** inglés, turco, alemán, español, chino simplificado y japonés. El instalador usa los mismos idiomas.
 
+**Límite conocido:** el puntero lo mueve el programa, y Windows bloquea las entradas de programas en la pantalla de bloqueo y en los avisos de permiso de administrador. Usa ahí el teclado (u otro ratón).
+
 ## Descarga
 
 Descarga `MMO7-Setup.exe` desde la página [Releases](https://github.com/fevka/mmo7/releases), conecta el ratón y ejecútalo. El addon de WoW va adjunto a la misma versión como zip.
@@ -58,4 +60,6 @@ cd ..\mmo7-setup; $env:MMO7_SETUP_TEST = "1"; cargo test --release --target-dir 
 
 Copia la carpeta `addon/Cyborg-MMO7-Reborn` en `World of Warcraft\_forever_\Interface\AddOns\`.
 
-El addon tiene licencia GNU GPL v2 o posterior.
+## Licencia
+
+El programa y el instalador tienen licencia [GNU GPL v3](LICENSE) o posterior; el addon, [GNU GPL v2](addon/Cyborg-MMO7-Reborn/LICENSE) o posterior.

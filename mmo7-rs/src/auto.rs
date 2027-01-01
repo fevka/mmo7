@@ -119,7 +119,9 @@ pub fn hotkey_parts(combo: &str) -> Option<(u32, u32)> {
     if mods == 0 && !bare_ok {
         return None;
     }
-    let vk = unsafe { MapVirtualKeyW(crate::config::scan_of(&key)? as u32, MAPVK_VSC_TO_VK_EX) };
+    let scan = crate::config::scan_of(&key)?;
+    // numpad: Windows'un cevirisi NumLock kapaliymis gibi End/Home/ok verir
+    let vk = crate::input::numpad_vk(scan).map_or_else(|| unsafe { MapVirtualKeyW(scan as u32, MAPVK_VSC_TO_VK_EX) }, u32::from);
     (vk != 0).then_some((mods | MOD_NOREPEAT, vk))
 }
 
@@ -190,6 +192,8 @@ mod tests {
         assert_eq!(hotkey_parts("ctrl+alt+f13"), Some((MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_F13 as u32)));
         assert_eq!(hotkey_parts("f24"), Some((MOD_NOREPEAT, VK_F24 as u32)));
         assert!(hotkey_parts("ctrl+alt+1").is_some());
+        assert_eq!(hotkey_parts("ctrl+num1"), Some((MOD_CONTROL | MOD_NOREPEAT, VK_NUMPAD1 as u32)));
+        assert_eq!(hotkey_parts("ctrl+end"), Some((MOD_CONTROL | MOD_NOREPEAT, VK_END as u32)));
         assert_eq!(hotkey_parts("g"), None); // tek harf her yerde yazilamaz olurdu
         assert_eq!(hotkey_parts("ctrl+alt"), None);
         assert_eq!(hotkey_parts("ctrl+1+2"), None);
