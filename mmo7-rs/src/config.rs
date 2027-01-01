@@ -1,5 +1,6 @@
 //! Ayar dosyasi (mmo7_keys.json) ve tus adlari -> fiziksel tarama kodlari.
 
+use crate::macros::{Macro, MACRO_PREFIX};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -37,6 +38,9 @@ pub struct Config {
     /// Hassas nisan (13) basili tutulurken imlec hizinin carpani; tusa kisayol atanmissa kullanilmaz
     #[serde(default = "precision_default")]
     pub precision: f32,
+    /// ad -> makro; tusa "macro:ad" yazilarak atanir
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub macros: BTreeMap<String, Macro>,
 }
 
 pub const PRECISION_STEPS: [f32; 19] = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
@@ -67,6 +71,7 @@ impl Default for Config {
             profile: String::new(),
             dpi: None,
             precision: precision_default(),
+            macros: BTreeMap::new(),
         }
     }
 }
@@ -129,11 +134,18 @@ impl Config {
         if self.dpi.is_some_and(|l| l >= crate::shared::DPI_LEVELS) {
             return Err(format!("DPI kademesi 1 ile {} arasinda olmali", crate::shared::DPI_LEVELS));
         }
+        for (name, m) in &self.macros {
+            m.validate().map_err(|e| format!("makro {name}: {e}"))?;
+        }
         for m in &self.modes {
             combo_scans(&m.on_enter).map_err(|e| format!("{}: {e}", m.name))?;
             for (b, k) in &m.keys {
                 b.parse::<u32>().map_err(|_| format!("{}: gecersiz tus numarasi {b:?}", m.name))?;
-                combo_scans(k).map_err(|e| format!("{} / tus {b}: {e}", m.name))?;
+                match k.strip_prefix(MACRO_PREFIX) {
+                    Some(name) if self.macros.contains_key(name) => {}
+                    Some(name) => return Err(format!("{} / tus {b}: makro yok: {name}", m.name)),
+                    None => drop(combo_scans(k).map_err(|e| format!("{} / tus {b}: {e}", m.name))?),
+                }
             }
         }
         Ok(())
@@ -174,6 +186,17 @@ pub fn config_path() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn macro_references() {
+        let mut c = Config::default();
+        c.modes[0].keys.insert("6".into(), "macro:Kombo".into());
+        assert!(c.validate().is_err()); // olmayan makro
+        c.macros.insert("Kombo".into(), serde_json::from_str(r#"{"repeat":"held","steps":["1","wait 50"]}"#).unwrap());
+        assert!(c.validate().is_ok());
+        let back: Config = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
+        assert_eq!(back, c);
+    }
 
     #[test]
     fn old_config_gets_default_precision() {

@@ -10,6 +10,7 @@ mod driver;
 mod gui;
 mod i18n;
 mod input;
+mod macros;
 mod installer;
 mod pr0;
 mod presets;

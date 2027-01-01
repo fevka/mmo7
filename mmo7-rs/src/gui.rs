@@ -1,6 +1,7 @@
 //! Ayar penceresi (arcadium tarzi siyah arayuz): blueprint fare cizimi uzerinde tus atama,
 //! .pr0 / .json ice-disa aktarma, canli tus testi, TR/EN. Kaydedince surucu yeni ayari kendisi yukler.
 
+use crate::macros;
 use crate::config::{self, Config};
 use crate::i18n::{self, Lang, T};
 use crate::sys;
@@ -94,6 +95,8 @@ fn layout_path() -> std::path::PathBuf {
 // ---------- tus yakalama: pencerenin kendi tus mesajlari (fiziksel tarama kodu + genisletilmis bayragi) ----------
 
 static CAPTURED: Mutex<Option<String>> = Mutex::new(None);
+/// Makro kaydi surerken basilan/birakilan tuslar (None: kayit yok)
+static RECORDED: Mutex<Option<Vec<(std::time::Instant, bool, String)>>> = Mutex::new(None);
 
 fn is_modifier(vk: u32) -> bool {
     matches!(vk, 0x10..=0x12 | 0xA0..=0xA5 | 0x5B | 0x5C)
@@ -118,6 +121,17 @@ fn combo_text(lparam: LPARAM, ctrl: bool, alt: bool, shift: bool) -> String {
 /// Yakalama acikken pencerenin tus mesajlarini dogrudan okur (arcadium'daki keydown gibi). Genel klavye
 /// kancasi (WH_KEYBOARD_LL) kullanici bilgisayarinda tuslari hic almiyordu; pencere mesaji kancalardan etkilenmez.
 unsafe extern "system" fn capture_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    if let (WM_KEYDOWN | WM_SYSKEYDOWN | WM_KEYUP | WM_SYSKEYUP, Some(rec)) = (msg, RECORDED.lock().unwrap().as_mut()) {
+        let down = matches!(msg, WM_KEYDOWN | WM_SYSKEYDOWN);
+        // 30. bit: tus zaten basiliydi (klavyenin kendi tekrari)
+        if !(down && lparam & (1 << 30) != 0) {
+            let name = combo_text(lparam, false, false, false);
+            if macros::known(&name) {
+                rec.push((std::time::Instant::now(), down, name));
+            }
+        }
+        return 0;
+    }
     match msg {
         WM_KEYDOWN | WM_SYSKEYDOWN => {
             if !is_modifier(wparam as u32) {
@@ -195,11 +209,11 @@ fn button(ui: &mut Ui, text: &str, kind: Kind) -> Response {
     button_w(ui, text, kind, None)
 }
 
-/// `width` verilirse dugme o genislikte (yazi sigmazsa yaziya gore genisler)
+/// `width` verilirse dugme o genislikte; yazi sigmazsa once kenar boslugu daralir, sonra dugme genisler
 fn button_w(ui: &mut Ui, text: &str, kind: Kind, width: Option<f32>) -> Response {
     let font = FontId::proportional(13.5);
     let w = ui.painter().layout_no_wrap(text.to_string(), font.clone(), TEXT).size().x + 28.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(width.map_or(w, |x| x.max(w)), 32.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(width.map_or(w, |x| x.max(w - 20.0)), 32.0), Sense::click());
     let on = ui.is_enabled();
     let hov = on && resp.hovered();
     let (fill, fg) = match kind {
@@ -228,6 +242,38 @@ fn button_row(ui: &mut Ui, labels: &[&str]) -> Option<usize> {
             }
         }
     });
+    hit
+}
+
+/// Solda sabit genislikte ad, sagda satirin kalanini dolduran kontrol: alt alta satirlar ayni hizada durur.
+fn pick_row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui, f32)) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().interact_size.y = 32.0;
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let (r, _) = ui.allocate_exact_size(vec2(130.0, 32.0), Sense::hover());
+        ui.painter().text(r.left_center(), Align2::LEFT_CENTER, label, FontId::proportional(13.5), MUTED);
+        let w = ui.available_width();
+        add(ui, w);
+    });
+}
+
+/// Ust uste iki ok: adimi yukari / asagi tasir (-1 / 1)
+fn move_arrows(ui: &mut Ui, up: bool, down: bool, tips: [&str; 2]) -> isize {
+    let (rect, _) = ui.allocate_exact_size(vec2(24.0, 32.0), Sense::hover());
+    let id = ui.next_auto_id();
+    let mut hit = 0;
+    for (i, on) in [up, down].into_iter().enumerate() {
+        let r = Rect::from_min_size(rect.min + vec2(0.0, i as f32 * 17.0), vec2(24.0, 15.0));
+        let resp = ui.interact(r, id.with(i), if on { Sense::click() } else { Sense::hover() });
+        let fill = if on && resp.hovered() { Color32::from_rgb(0x44, 0x44, 0x44) } else { BORDER };
+        ui.painter().rect_filled(r, 4.0, fill);
+        let (c, d) = (r.center(), if i == 0 { -2.0 } else { 2.0 });
+        let s = Stroke::new(1.6, if on { Color32::WHITE } else { Color32::from_gray(0x55) });
+        ui.painter().add(egui::Shape::line(vec![c + vec2(-4.0, -d), c + vec2(0.0, d), c + vec2(4.0, -d)], s));
+        if resp.on_hover_text(tips[i]).clicked() {
+            hit = if i == 0 { -1 } else { 1 };
+        }
+    }
     hit
 }
 
@@ -443,6 +489,34 @@ fn style(ctx: &egui::Context) {
 
 // ---------- uygulama ----------
 
+/// Makro adimi yakalanirken slot "step:3" olur (makro: App::macro_sel)
+fn step_slot(slot: &str) -> Option<usize> {
+    slot.strip_prefix("step:")?.parse().ok()
+}
+
+/// Duzenleyicide acik asama: 0 basinca (yalniz Held), 1 asil adimlar, 2 birakinca
+fn stage_mut(m: &mut macros::Macro, stage: usize) -> &mut Vec<String> {
+    match stage {
+        0 => &mut m.start,
+        2 => &mut m.release,
+        _ => &mut m.steps,
+    }
+}
+
+/// Saniye kutusu; deger ms tutulur. Virgullu yazim da kabul edilir.
+fn seconds(ui: &mut Ui, ms: &mut u64, unit: &str, w: f32) {
+    let mut v = *ms as f64 / 1000.0;
+    let drag = egui::DragValue::new(&mut v)
+        .range(0.0..=macros::WAIT_MAX as f64 / 1000.0)
+        .speed(0.01)
+        .max_decimals(3)
+        .suffix(format!(" {unit}"))
+        .custom_parser(|s| s.replace(',', ".").trim_end_matches(|c: char| !c.is_ascii_digit()).trim().parse().ok());
+    if ui.add_sized([w, 32.0], drag).changed() {
+        *ms = (v * 1000.0).round() as u64;
+    }
+}
+
 pub struct App {
     cfg: Config,
     dirty: bool,
@@ -452,6 +526,11 @@ pub struct App {
     presets_open: bool,
     /// (mod, tus, yazilan isim): tusa isim verme penceresi
     label_edit: Option<(usize, String, String)>,
+    macro_sel: String,  // ayarlarda acik olan makro
+    macro_stage: usize, // onun acik asamasi (stage_mut)
+    rec: Option<Capture>, // klavyeden makro kaydi suruyor
+    rec_timed: bool,
+    macro_name: String, // onun ad kutusundaki yazi
     confirm_close: bool,
     shared: Option<crate::shared::Shared>,
     live: (u32, Option<usize>), // surucunun bildirdigi basili tuslar ve mod
@@ -506,7 +585,7 @@ fn toggle(ui: &mut Ui, on: bool) -> Response {
 /// (Uygulama "birakinca" sinyaline baglanmaz: kaydirma alani icinde o sinyal gelmeyebiliyor.)
 fn slider(ui: &mut Ui, value: &mut f32, min: f32, max: f32, step: f32, width: f32) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(width, 20.0), Sense::click_and_drag());
-    let track = Rect::from_center_size(r.center(), vec2(r.width() - 14.0, 4.0));
+    let track = Rect::from_center_size(r.center(), vec2(r.width(), 4.0));
     let old = *value;
     if let Some(p) = resp.interact_pointer_pos() {
         let f = ((p.x - track.left()) / track.width()).clamp(0.0, 1.0);
@@ -614,7 +693,7 @@ impl App {
         }
         // eski surumun 19 icin varsayilan noktasi (sag/sol tus arasi, yanlis yer) kayitliysa yenisi gecsin
         App {
-            cfg, dirty: false, tab: 0, status, capture: None, presets_open: false, label_edit: None, confirm_close: false, shared: None, live: (0, None), dpi: None, dpi_synced: false,
+            cfg, dirty: false, tab: 0, status, capture: None, presets_open: false, label_edit: None, macro_sel: String::new(), macro_stage: 1, rec: None, rec_timed: true, macro_name: String::new(), confirm_close: false, shared: None, live: (0, None), dpi: None, dpi_synced: false,
             tex: drawing_texture(ctx, "blueprint", include_bytes!("../assets/blueprint.png")), side_tex: drawing_texture(ctx, "side", include_bytes!("../assets/side_detail.png")), anchors, edit_anchors: false, lang,
             drv_state: crate::installer::state(), next_state_check: 0.0, install: None, removing: false,
             active_seen: profile.clone(), profile, profiles, name_edit: None, auto: crate::auto::AutoProfiles::load(),
@@ -706,6 +785,14 @@ impl App {
         });
     }
 
+    /// Atanmis degerin ekrandaki yazisi: "CTRL+A" ya da "Makro: Kombo"
+    fn key_text(&self, v: &str) -> String {
+        match v.strip_prefix(macros::MACRO_PREFIX) {
+            Some(name) => format!("{}: {name}", self.t().macro_word),
+            None => v.to_uppercase(),
+        }
+    }
+
     fn t(&self) -> &'static T {
         self.lang.t()
     }
@@ -714,6 +801,11 @@ impl App {
         if slot == HOTKEY {
             return self.auto.hotkeys.get(&self.profile).cloned().unwrap_or_default();
         }
+        if let Some(i) = step_slot(slot) {
+            let stage = self.macro_stage;
+            let step = self.cfg.macros.get(&self.macro_sel).and_then(|m| [&m.start, &m.steps, &m.release][stage].get(i));
+            return step.map_or("", |s| macros::split_step(s).2).to_string();
+        }
         let m = &self.cfg.modes[mode];
         if slot == "on_enter" { m.on_enter.clone() } else { m.keys.get(slot).cloned().unwrap_or_default() }
     }
@@ -721,6 +813,15 @@ impl App {
     fn set(&mut self, mode: usize, slot: &str, value: String) {
         if slot == HOTKEY {
             return self.set_hotkey(value);
+        }
+        if let Some(i) = step_slot(slot) {
+            let stage = self.macro_stage;
+            if let Some(s) = self.cfg.macros.get_mut(&self.macro_sel).and_then(|m| stage_mut(m, stage).get_mut(i)) {
+                let (kind, ms, _) = macros::split_step(s);
+                *s = macros::join_step(kind, ms, &value);
+                self.dirty = true;
+            }
+            return;
         }
         let m = &mut self.cfg.modes[mode];
         if slot == "on_enter" {
@@ -863,7 +964,7 @@ impl App {
         self.live = self.shared.as_ref().map_or((0, None), |s| s.get());
         // farede mod degisince o modun sekmesi acilsin; yalniz degisim aninda, elle sekme secmek serbest kalsin
         if let Some(m) = self.live.1.filter(|&m| Some(m) != before && m < self.cfg.modes.len()) {
-            if self.capture.is_none() {
+            if self.capture.is_none() && self.rec.is_none() {
                 self.tab = m;
             }
         }
@@ -1224,7 +1325,7 @@ impl App {
                 painter.text(badge.center(), Align2::CENTER_CENTER, btn.to_string(), bold(10.5), if hot { Color32::BLACK } else { MUTED });
                 // alt satir: atanmis kisayol
                 let v = self.get(mode, &btn.to_string());
-                let (val, col) = if v.is_empty() { (self.empty_text(btn).to_string(), Color32::from_gray(0x66)) } else { (v.to_uppercase(), PRIMARY) };
+                let (val, col) = if v.is_empty() { (self.empty_text(btn).to_string(), Color32::from_gray(0x66)) } else { (self.key_text(&v), PRIMARY) };
                 match self.cfg.modes[mode].labels.get(&btn.to_string()).filter(|_| !v.is_empty()) {
                     Some(l) => {
                         painter.text(rect.left_bottom() + vec2(12.0, -9.0), Align2::LEFT_BOTTOM, l, FontId::proportional(13.5), PRIMARY);
@@ -1445,7 +1546,7 @@ impl App {
             row(ui, t.language, None, 160.0, |ui| {
                 ui.spacing_mut().interact_size.y = 32.0;
                 egui::ComboBox::from_id_salt("lang")
-                    .width(150.0)
+                    .width(160.0)
                     .selected_text(egui::RichText::new(self.lang.native()).font(bold(14.0)).color(PRIMARY))
                     .show_ui(ui, |ui| {
                         for l in Lang::ALL {
@@ -1483,11 +1584,12 @@ impl App {
                 ui.label(egui::RichText::new(t.dpi_unsynced).size(13.0).color(WARN));
                 ui.add_space(8.0);
             }
-            row(ui, t.dpi_level, None, 4.0 * 46.0, |ui| {
+            row(ui, t.dpi_level, None, 160.0, |ui| {
                 // sagdan sola dizilir: kutulari 4..1 sirasiyla degil, ters cevirmemek icin soldan-saga alt duzen
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                // toplam 160: alttaki listelerle ayni genislik
+                ui.allocate_ui_with_layout(vec2(160.0, 28.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    self.dpi_meter(ui, !self.dpi_synced, vec2(40.0, 26.0)); // okunamadiysa tiklayip duzeltilir
+                    self.dpi_meter(ui, !self.dpi_synced, vec2(35.5, 28.0)); // okunamadiysa tiklayip duzeltilir
                 });
             });
             divider(ui);
@@ -1707,6 +1809,206 @@ impl App {
             }
         }
 
+        // ---- makrolar: profilin parcasi, digerleri gibi Kaydet ile yazilir
+        let mut list = self.cfg.macros.clone();
+        if !list.contains_key(&self.macro_sel) {
+            self.macro_sel = list.keys().next().cloned().unwrap_or_default();
+            self.macro_name = self.macro_sel.clone();
+        }
+        let mut sel = self.macro_sel.clone();
+        let (mut add, mut del, mut rename) = (false, false, false);
+        let mut grab: Option<usize> = None;
+        let mut record = false;
+        section(ui, t.sec_macros, |ui| {
+            ui.add(egui::Label::new(egui::RichText::new(t.macros_hint).size(12.0).color(MUTED)).wrap());
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().interact_size.y = 32.0;
+                ui.spacing_mut().item_spacing.x = 8.0;
+                let w = ui.available_width() - 80.0;
+                let text = if sel.is_empty() { t.macro_none } else { sel.as_str() }.to_string();
+                egui::ComboBox::from_id_salt("macro_sel").width(w).selected_text(text).show_ui(ui, |ui| {
+                    for n in list.keys() {
+                        ui.selectable_value(&mut sel, n.clone(), n);
+                    }
+                });
+                add = icon_button(ui, Ico::Plus, t.macro_new).clicked();
+                ui.add_enabled_ui(!sel.is_empty(), |ui| del = icon_button(ui, Ico::Trash, t.macro_delete).clicked());
+            });
+            // secim bu karede degistiyse duzenleyici bir sonraki karede acilir
+            let Some(m) = list.get_mut(&sel).filter(|_| sel == self.macro_sel) else { return };
+            divider(ui);
+            // iki esit sutun: ustte ad, altinda kutu
+            use macros::{Kind as Step, Repeat::*};
+            let cap = |ui: &mut Ui, text: &str| {
+                ui.label(egui::RichText::new(text).size(12.5).color(MUTED));
+                ui.spacing_mut().interact_size.y = 32.0;
+            };
+            ui.columns(2, |c| {
+                cap(&mut c[0], t.macro_name);
+                let w = c[0].available_width();
+                let edit = egui::TextEdit::singleline(&mut self.macro_name).char_limit(40).margin(vec2(10.0, 8.0)).vertical_align(egui::Align::Center);
+                rename = c[0].add_sized([w, 32.0], edit).lost_focus();
+                cap(&mut c[1], t.macro_repeat);
+                let text = |r| match r { Once => t.repeat_once, Held => t.repeat_held, Toggle => t.repeat_toggle };
+                egui::ComboBox::from_id_salt("macro_repeat").width(w).selected_text(text(m.repeat)).show_ui(&mut c[1], |ui| {
+                    for r in [Once, Held, Toggle] {
+                        ui.selectable_value(&mut m.repeat, r, text(r));
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            ui.columns(2, |c| {
+                cap(&mut c[0], t.macro_times);
+                let w = c[0].available_width();
+                c[0].add_enabled_ui(m.repeat == Once, |ui| ui.add_sized([w, 32.0], egui::DragValue::new(&mut m.times).range(1..=macros::TIMES_MAX).speed(0.1).suffix(" ×")));
+                cap(&mut c[1], t.macro_gap);
+                seconds(&mut c[1], &mut m.gap, t.sec_unit, w);
+            });
+            divider(ui);
+            let stages: &[usize] = match m.repeat { Once => &[1, 2], Held => &[0, 1, 2], Toggle => &[1] };
+            if !stages.contains(&self.macro_stage) {
+                self.macro_stage = 1;
+            }
+            if stages.len() > 1 {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let w = (ui.available_width() - 8.0 * (stages.len() - 1) as f32) / stages.len() as f32;
+                    for &st in stages {
+                        let n = stage_mut(m, st).len();
+                        let name = match st { 2 => t.stage_release, 1 if m.repeat == Held => t.stage_hold, _ => t.stage_press };
+                        let text = if n > 0 { format!("{name} · {n}") } else { name.to_string() };
+                        if button_w(ui, &text, if st == self.macro_stage { Kind::Primary } else { Kind::Normal }, Some(w)).clicked() {
+                            self.macro_stage = st;
+                        }
+                    }
+                });
+                ui.add_space(10.0);
+            }
+            let steps = stage_mut(m, self.macro_stage);
+            let (mut drop_step, mut shift) = (None, None);
+            let count = steps.len();
+            for (i, s) in steps.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().interact_size.y = 32.0;
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let (r, _) = ui.allocate_exact_size(vec2(20.0, 32.0), Sense::hover());
+                    ui.painter().text(r.center(), Align2::CENTER_CENTER, format!("{}", i + 1), FontId::monospace(12.5), MUTED);
+                    let (mut k, mut ms, v) = macros::split_step(s);
+                    let mut v = v.to_string();
+                    let text = |k| match k { Step::Tap => t.step_tap, Step::Down => t.step_down, Step::Up => t.step_up, Step::Wait => t.step_wait, Step::Text => t.step_text };
+                    // adim turu: tuslar kendi aralarinda degisir; bekleme ve yazinin tek turu var
+                    egui::ComboBox::from_id_salt(("step", i)).width(150.0).selected_text(text(k)).show_ui(ui, |ui| {
+                        let kinds: &[Step] = match k { Step::Wait => &[Step::Wait], Step::Text => &[Step::Text], _ => &[Step::Tap, Step::Down, Step::Up] };
+                        for &o in kinds {
+                            if ui.selectable_value(&mut k, o, text(o)).clicked() {
+                                ms = macros::TAP_MS;
+                            }
+                        }
+                    });
+                    let full = ui.available_width() - 72.0; // oklar + cop kutusu
+                    let w = if k == Step::Tap { full - 88.0 } else { full };
+                    match k {
+                        Step::Wait => seconds(ui, &mut ms, t.sec_unit, full),
+                        Step::Text => drop(ui.add_sized([full, 32.0], egui::TextEdit::singleline(&mut v).char_limit(200).margin(vec2(10.0, 8.0)).vertical_align(egui::Align::Center))),
+                        _ => {
+                            if let Some(n) = macros::MOUSE.iter().position(|m| *m == v) {
+                                egui::ComboBox::from_id_salt(("click", i)).width(w).selected_text(t.mouse[n]).show_ui(ui, |ui| {
+                                    for (o, name) in macros::MOUSE.iter().zip(t.mouse) {
+                                        ui.selectable_value(&mut v, o.to_string(), name);
+                                    }
+                                });
+                            } else {
+                                let label = if v.is_empty() { t.pick_action.to_string() } else { v.to_uppercase() };
+                                if button_w(ui, &label, Kind::Normal, Some(w)).clicked() {
+                                    grab = Some(i);
+                                }
+                            }
+                            if k == Step::Tap {
+                                seconds(ui, &mut ms, t.sec_unit, 80.0);
+                            }
+                        }
+                    }
+                    *s = macros::join_step(k, ms, &v);
+                    match move_arrows(ui, i > 0, i + 1 < count, [t.step_up_tip, t.step_down_tip]) {
+                        0 => {}
+                        d => shift = Some((i, i.wrapping_add_signed(d))),
+                    }
+                    if icon_button(ui, Ico::Trash, t.step_remove).clicked() {
+                        drop_step = Some(i);
+                    }
+                });
+                ui.add_space(4.0);
+            }
+            if let Some((a, b)) = shift {
+                steps.swap(a, b);
+            }
+            if let Some(i) = drop_step {
+                steps.remove(i);
+            }
+            ui.add_space(4.0);
+            match button_row(ui, &[t.add_key, t.add_click, t.add_wait, t.add_text]) {
+                Some(0) => {
+                    steps.push(String::new());
+                    grab = Some(steps.len() - 1);
+                }
+                Some(1) => steps.push("mouse1".into()),
+                Some(2) => steps.push("wait 100".into()),
+                Some(_) => steps.push("text ".into()),
+                None => {}
+            }
+            ui.add_space(8.0);
+            record = button_row(ui, &[t.macro_record]).is_some();
+        });
+        if add {
+            sel = (1..).map(|i| format!("{} {i}", t.macro_word)).find(|n| !list.contains_key(n)).unwrap();
+            list.insert(sel.clone(), macros::Macro::default());
+        } else if del {
+            list.remove(&sel);
+            let gone = format!("{}{sel}", macros::MACRO_PREFIX);
+            for m in &mut self.cfg.modes {
+                let config::Mode { keys, labels, .. } = m;
+                keys.retain(|b, v| {
+                    let keep = *v != gone;
+                    if !keep {
+                        labels.remove(b);
+                    }
+                    keep
+                });
+            }
+            sel = list.keys().next().cloned().unwrap_or_default();
+        } else if rename && sel == self.macro_sel {
+            let new = self.macro_name.trim().to_string();
+            if !new.is_empty() && !list.contains_key(&new) {
+                if let Some(m) = list.remove(&sel) {
+                    list.insert(new.clone(), m);
+                    let (old_v, new_v) = (format!("{}{sel}", macros::MACRO_PREFIX), format!("{}{new}", macros::MACRO_PREFIX));
+                    self.cfg.modes.iter_mut().flat_map(|m| m.keys.values_mut()).filter(|v| **v == old_v).for_each(|v| *v = new_v.clone());
+                    sel = new;
+                }
+            }
+            self.macro_name = sel.clone(); // bos ya da kullanilan ad: eskisi kalir
+        }
+        if sel != self.macro_sel {
+            self.macro_name = sel.clone();
+            self.macro_sel = sel;
+        }
+        if list != self.cfg.macros {
+            self.cfg.macros = list;
+            self.dirty = true;
+        }
+        if let Some(i) = grab {
+            let title = format!("{} · {}", self.macro_sel, i + 1);
+            self.start_capture(0, &format!("step:{i}"), title);
+        } else if record {
+            *RECORDED.lock().unwrap() = Some(vec![]);
+            self.rec = Capture::begin(0, "record", String::new());
+            if self.rec.is_none() {
+                *RECORDED.lock().unwrap() = None;
+                self.status = t.capture_failed.to_string();
+            }
+        }
+
         // ---- otomatik profil: program -> profil (+ istege bagli mod). Degisiklik hemen dosyaya yazilir.
         let mut auto = self.auto.clone();
         let mut add_exe = false;
@@ -1873,7 +2175,9 @@ impl App {
         let mut picked: Option<(&str, &str)> = None;
         let mut special: Option<String> = None;
         let pulse = (ctx.input(|i| i.time) * 3.0).sin() as f32 * 0.5 + 0.5;
-        let height = if actions.is_empty() { 300.0 } else { 350.0 };
+        let names: Vec<&String> = if is_btn { self.cfg.macros.keys().collect() } else { vec![] };
+        let rows = 1 + !actions.is_empty() as u32 + !names.is_empty() as u32;
+        let height = 230.0 + 38.0 * rows as f32 + if current.is_empty() { 0.0 } else { 20.0 };
         Self::modal(ctx, "capture", vec2(460.0, height), |ui| {
             ui.label(egui::RichText::new(t.assign_key.to_uppercase()).font(bold(12.0)).color(PRIMARY));
             ui.add_space(4.0);
@@ -1886,15 +2190,12 @@ impl App {
             ui.painter().rect_filled(Rect::from_min_size(r.min, vec2(r.width() * (0.25 + 0.75 * pulse), 4.0)), 2.0, PRIMARY);
             ui.add_space(10.0);
             if !current.is_empty() {
-                ui.label(egui::RichText::new(format!("{}: {}", t.current, current.to_uppercase())).monospace().color(PRIMARY));
+                ui.label(egui::RichText::new(format!("{}: {}", t.current, self.key_text(&current))).monospace().color(PRIMARY));
             }
+            ui.add_space(6.0);
             if !actions.is_empty() {
-                ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().interact_size.y = 32.0;
-                    ui.add_space((ui.available_width() - 330.0).max(0.0) / 2.0);
-                    ui.label(egui::RichText::new(t.game_action).color(MUTED));
-                    egui::ComboBox::from_id_salt("action").selected_text(t.pick_action).width(230.0).height(320.0).show_ui(ui, |ui| {
+                pick_row(ui, t.game_action, |ui, w| {
+                    egui::ComboBox::from_id_salt("action").selected_text(t.pick_action).width(w).height(320.0).show_ui(ui, |ui| {
                         for &(label, key) in actions {
                             let label = self.lang.action(label);
                             if ui.selectable_label(false, format!("{label}   {}", key.to_uppercase())).clicked() {
@@ -1903,14 +2204,11 @@ impl App {
                         }
                     });
                 });
+                ui.add_space(3.0);
             }
             // klavyede olmayan tuslar (F13-F24): yakalanamaz, listeden secilir
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                ui.spacing_mut().interact_size.y = 32.0;
-                ui.add_space((ui.available_width() - 330.0).max(0.0) / 2.0);
-                ui.label(egui::RichText::new(t.special_key).color(MUTED));
-                egui::ComboBox::from_id_salt("special").selected_text(t.pick_action).width(230.0).height(320.0).show_ui(ui, |ui| {
+            pick_row(ui, t.special_key, |ui, w| {
+                egui::ComboBox::from_id_salt("special").selected_text(t.pick_action).width(w).height(320.0).show_ui(ui, |ui| {
                     for n in 13..=24 {
                         if ui.selectable_label(false, format!("F{n}")).clicked() {
                             special = Some(format!("f{n}"));
@@ -1918,14 +2216,28 @@ impl App {
                     }
                 });
             });
+            if !names.is_empty() {
+                ui.add_space(3.0);
+                pick_row(ui, t.macro_word, |ui, w| {
+                    egui::ComboBox::from_id_salt("macro").selected_text(t.pick_action).width(w).height(320.0).show_ui(ui, |ui| {
+                        for name in &names {
+                            if ui.selectable_label(false, name.as_str()).clicked() {
+                                special = Some(format!("{}{name}", macros::MACRO_PREFIX));
+                            }
+                        }
+                    });
+                });
+            }
             ui.add_space(12.0);
             ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 310.0).max(0.0) / 2.0);
-                cancel = button(ui, t.cancel, Kind::Normal).clicked();
+                ui.spacing_mut().item_spacing.x = 8.0;
+                let n = if is_btn { 3.0 } else { 2.0 };
+                let w = Some((ui.available_width() - 8.0 * (n - 1.0)) / n);
+                cancel = button_w(ui, t.cancel, Kind::Normal, w).clicked();
                 ui.add_enabled_ui(!current.is_empty(), |ui| {
-                    clear = button(ui, t.clear, Kind::Normal).clicked();
+                    clear = button_w(ui, t.clear, Kind::Normal, w).clicked();
                     if is_btn {
-                        name = button(ui, t.name_btn, Kind::Normal).clicked();
+                        name = button_w(ui, t.name_btn, Kind::Normal, w).clicked();
                     }
                 });
             });
@@ -1946,6 +2258,57 @@ impl App {
             if name {
                 let old = self.cfg.modes[mode].labels.get(&slot).cloned().unwrap_or_default();
                 self.label_edit = Some((mode, slot, old));
+            }
+        }
+    }
+
+    fn record_modal(&mut self, ctx: &egui::Context) {
+        if self.rec.is_none() {
+            return;
+        }
+        ctx.request_repaint_after(std::time::Duration::from_millis(30));
+        let t = self.t();
+        let steps = {
+            let rec = RECORDED.lock().unwrap();
+            let rec = rec.as_deref().unwrap_or_default();
+            let ev: Vec<_> = rec.iter().map(|(at, d, k)| ((*at - rec[0].0).as_millis() as u64, *d, k.clone())).collect();
+            macros::from_events(&ev, self.rec_timed)
+        };
+        let (mut cancel, mut done) = (false, false);
+        Self::modal(ctx, "record", vec2(460.0, 282.0), |ui| {
+            ui.label(egui::RichText::new(t.rec_title.to_uppercase()).font(bold(12.0)).color(PRIMARY));
+            ui.add_space(4.0);
+            ui.label(egui::RichText::new(&self.macro_sel).font(bold(20.0)).color(Color32::WHITE));
+            ui.add_space(10.0);
+            ui.label(egui::RichText::new(t.rec_hint).size(13.5).color(MUTED));
+            ui.add_space(12.0);
+            // son birkac adim
+            let keys: Vec<String> = steps.iter().map(|s| macros::split_step(s)).filter(|s| s.0 != macros::Kind::Wait).map(|s| s.2.to_uppercase()).collect();
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::hover());
+            ui.painter().rect(r, 8.0, Color32::from_gray(0x0c), Stroke::new(1.0, BORDER));
+            ui.painter().with_clip_rect(r).text(r.center(), Align2::CENTER_CENTER, keys[keys.len().saturating_sub(8)..].join("  "), FontId::monospace(13.0), PRIMARY);
+            ui.add_space(12.0);
+            pick_row(ui, t.rec_timed, |ui, _| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if toggle(ui, self.rec_timed).clicked() {
+                        self.rec_timed = !self.rec_timed;
+                    }
+                });
+            });
+            ui.add_space(12.0);
+            match button_row(ui, &[t.cancel, t.rec_done]) {
+                Some(0) => cancel = true,
+                Some(_) => done = true,
+                None => {}
+            }
+        });
+        if cancel || done {
+            self.rec = None; // pencere prosedurunu geri koyar
+            *RECORDED.lock().unwrap() = None;
+            let stage = self.macro_stage;
+            if let Some(m) = self.cfg.macros.get_mut(&self.macro_sel).filter(|_| done && !steps.is_empty()) {
+                stage_mut(m, stage).extend(steps);
+                self.dirty = true;
             }
         }
     }
@@ -2110,7 +2473,7 @@ impl eframe::App for App {
         self.poll_live(running);
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
         self.tab = self.tab.min(self.cfg.modes.len() - 1);
-        let blocked = self.capture.is_some() || self.confirm_close || self.settings_open || self.label_edit.is_some();
+        let blocked = self.capture.is_some() || self.rec.is_some() || self.confirm_close || self.settings_open || self.label_edit.is_some();
 
         egui::TopBottomPanel::top("title").exact_height(60.0).frame(egui::Frame::none().fill(BAR)).show(ctx, |ui| {
             ui.add_enabled_ui(!blocked, |ui| self.title_bar(ui, ctx));
@@ -2134,6 +2497,7 @@ impl eframe::App for App {
         self.settings_panel(ctx);
         self.flush_speed(ctx);
         self.capture_modal(ctx);
+        self.record_modal(ctx);
         self.label_modal(ctx);
         self.presets_modal(ctx);
         self.close_modal(ctx);

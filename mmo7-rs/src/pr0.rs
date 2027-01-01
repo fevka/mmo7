@@ -1,6 +1,7 @@
 //! Mad Catz .pr0 profilini (genelde UTF-16) Config'e cevirir.
 
 use crate::config::{Config, Mode};
+use crate::macros::{from_events, Macro, Repeat, MACRO_PREFIX};
 use regex::Regex;
 use std::collections::{BTreeMap, HashMap};
 
@@ -48,24 +49,49 @@ struct Shift {
 }
 
 pub fn convert(text: &str) -> Result<Config, String> {
-    let re_usage = Regex::new(r"usage=0x([0-9A-Fa-f]+) page=0x00000007 value=0x00000001").unwrap();
+    let re_usage = Regex::new(r"usage=0x([0-9A-Fa-f]+) page=0x00000007( value=0x00000001)?").unwrap();
+    let re_cmd_name = Regex::new(r"^\S+ name=(?:'([^']*)'|([^\s\]]+))").unwrap();
     let re_hid = Regex::new(r"buttonhid=0x000900([0-9A-Fa-f]{2})").unwrap();
     let re_assign = Regex::new(r"(?s)\[button=0x000900([0-9A-Fa-f]{2}) role=(\w+).*?command=([0-9a-fA-F-]+)").unwrap();
     let re_enter = Regex::new(r"shiftcommand=([0-9a-fA-F-]+)").unwrap();
     let re_name = Regex::new(r"name='([^']*)'").unwrap();
     let re_fallback = Regex::new(r"^\S+ fallback=([0-9a-fA-F-]+)").unwrap();
 
-    // komutlar: ilk eylem blogunda basilan tuslar, sirasiyla
-    let mut commands: HashMap<String, String> = HashMap::new();
+    // komutlar: (ilk blokta basilan tuslar "ctrl+a", tusa atanacak deger: ayni kisayol ya da "macro:ad")
+    let mut commands: HashMap<String, (String, String)> = HashMap::new();
+    let mut macros: BTreeMap<String, Macro> = BTreeMap::new();
     for chunk in text.split("[actioncommand=").skip(1) {
         let guid = chunk.split_whitespace().next().unwrap_or("").to_string();
-        let first = chunk.split("[actionblock").nth(1).unwrap_or("");
-        let names: Option<Vec<String>> = re_usage
-            .captures_iter(first)
-            .map(|c| hid_name(u32::from_str_radix(&c[1], 16).ok()?))
-            .collect();
-        let names = names.ok_or_else(|| format!("{guid}: desteklenmeyen tus"))?;
-        commands.insert(guid, names.join("+"));
+        let mut blocks = chunk.split("[actionblock").skip(1);
+        let mut events = |want: &str| -> Result<Vec<(bool, String)>, String> {
+            let b = blocks.next().filter(|b| want.is_empty() || b.split(']').next().is_some_and(|h| h.contains(want))).unwrap_or("");
+            re_usage
+                .captures_iter(b)
+                .map(|c| Some((c.get(2).is_some(), hid_name(u32::from_str_radix(&c[1], 16).ok()?)?)))
+                .collect::<Option<_>>()
+                .ok_or_else(|| format!("{guid}: desteklenmeyen tus"))
+        };
+        let (first, repeat, release) = (events("")?, events("type=repeat")?, events("type=release")?);
+        let joined = first.iter().filter(|e| e.0).map(|e| e.1.clone()).collect::<Vec<_>>().join("+");
+        // hepsi basilip sonra (ya da fare tusu kalkinca) birakiliyorsa duz kisayol; digerleri makro
+        let chord = !first.windows(2).any(|w| !w[0].0 && w[1].0) && repeat.is_empty() && !release.iter().any(|e| e.0);
+        let value = if chord {
+            joined.clone()
+        } else {
+            let base = re_cmd_name.captures(chunk).and_then(|c| c.get(1).or(c.get(2))).map_or("Macro", |m| m.as_str()).to_string();
+            let name = (1..).map(|i| if i == 1 { base.clone() } else { format!("{base} ({i})") }).find(|n| !macros.contains_key(n)).unwrap();
+            // profildeki bekleme sureleri okunmaz: ornegi elimizde yok
+            let steps = |e: &[(bool, String)]| from_events(&e.iter().map(|(d, k)| (0, *d, k.clone())).collect::<Vec<_>>(), false);
+            let (start, steps, release) = (steps(&first), steps(&repeat), steps(&release));
+            let m = if repeat.is_empty() {
+                Macro { steps: start, release, ..Default::default() }
+            } else {
+                Macro { repeat: Repeat::Held, start, steps, release, ..Default::default() }
+            };
+            macros.insert(name.clone(), m);
+            format!("{MACRO_PREFIX}{name}")
+        };
+        commands.insert(guid, (joined, value));
     }
 
     let mut shifts: HashMap<String, Shift> = HashMap::new();
@@ -77,7 +103,7 @@ pub fn convert(text: &str) -> Result<Config, String> {
         let mut keys = BTreeMap::new();
         for c in re_assign.captures_iter(chunk) {
             if &c[2] != "unprogrammed" {
-                keys.insert(u32::from_str_radix(&c[1], 16).unwrap().to_string(), cmd(&c[3])?);
+                keys.insert(u32::from_str_radix(&c[1], 16).unwrap().to_string(), cmd(&c[3])?.1);
             }
         }
         shifts.insert(
@@ -88,7 +114,7 @@ pub fn convert(text: &str) -> Result<Config, String> {
                 fallback: re_fallback.captures(chunk).map(|c| c[1].to_string()),
                 keys,
                 on_enter: match re_enter.captures(chunk) {
-                    Some(c) => cmd(&c[1])?,
+                    Some(c) => cmd(&c[1])?.0,
                     None => String::new(),
                 },
             },
@@ -113,6 +139,7 @@ pub fn convert(text: &str) -> Result<Config, String> {
     let cfg = Config {
         mode_bits: modes.iter().map(|(b, _)| *b).collect(),
         modes: modes.into_iter().map(|(_, m)| m).collect(),
+        macros,
         ..Config::default()
     };
     cfg.validate()?;
@@ -126,6 +153,22 @@ pub fn load(path: &std::path::Path) -> Result<Config, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn key_sequence_becomes_macro() {
+        let key = |u: u32, down: bool| format!("[action device=keyboard usage=0x{u:08X} page=0x00000007{}]", if down { " value=0x00000001" } else { "" });
+        let text = format!(
+            "[actioncommand=aa-1 name=Seri [actionblock=macro {}{}{}{}{}{}] [actionblock type=repeat] [actionblock=macro type=release]]\n\
+             [shift=bb-1 name='Mode 1' [buttonhid=0x00090010] [assignments [button=0x00090006 role=x command=aa-1]]]",
+            key(0xE1, true), key(0x04, true), key(0x04, false), key(0xE1, false), key(0x05, true), key(0x05, false)
+        );
+        let c = convert(&text).unwrap();
+        assert_eq!(c.modes[0].keys["6"], "macro:Seri");
+        assert_eq!(c.macros["Seri"], Macro { steps: ["down shift", "a", "up shift", "b"].map(String::from).to_vec(), ..Default::default() });
+        let held = text.replace("type=repeat]", &format!("type=repeat {}{}]", key(0x06, true), key(0x06, false)));
+        let m = &convert(&held).unwrap().macros["Seri"];
+        assert_eq!((m.repeat, &m.steps[..], m.start.len()), (Repeat::Held, &["c".to_string()][..], 4));
+    }
 
     #[test]
     fn hid_names() {

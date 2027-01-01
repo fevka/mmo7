@@ -2,6 +2,7 @@
 //! Fare cikarilip takilirsa yeniden baglanir; ayar dosyasi degisince yeniden yukler.
 
 use crate::config::{combo_scans, Config};
+use crate::macros::{Plan, Player, Repeat, MACRO_PREFIX};
 use crate::{input, usb};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -19,7 +20,12 @@ pub enum Status {
 struct LoadedMode {
     name: String,
     on_enter: Vec<u16>,
-    keys: HashMap<u32, Vec<u16>>,
+    keys: HashMap<u32, Action>,
+}
+
+enum Action {
+    Keys(Vec<u16>),
+    Macro(Arc<Plan>, Repeat),
 }
 
 fn compile(cfg: &Config) -> Result<(Vec<u32>, Vec<LoadedMode>), String> {
@@ -33,8 +39,16 @@ fn compile(cfg: &Config) -> Result<(Vec<u32>, Vec<LoadedMode>), String> {
             keys: m
                 .keys
                 .iter()
-                .filter_map(|(b, k)| Some((b.parse().ok()?, combo_scans(k).ok()?)))
-                .filter(|(_, v): &(u32, Vec<u16>)| !v.is_empty())
+                .filter_map(|(b, k)| {
+                    let action = match k.strip_prefix(MACRO_PREFIX) {
+                        Some(name) => {
+                            let m = cfg.macros.get(name)?;
+                            Action::Macro(Arc::new(Plan::new(m)), m.repeat)
+                        }
+                        None => Action::Keys(combo_scans(k).ok().filter(|v| !v.is_empty())?),
+                    };
+                    Some((b.parse().ok()?, action))
+                })
                 .collect(),
         })
         .collect();
@@ -291,6 +305,7 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
     let mut prev = 0u32;
     let mut held: HashMap<u32, Vec<u16>> = HashMap::new(); // basildigi andaki kisayol (mod degisse de dogru birakilsin)
     let mut held_mouse: Vec<u32> = vec![];
+    let mut players: HashMap<u32, Player> = HashMap::new(); // oynayan makrolar
     let (mut rate_t, mut rate_n, mut rate_best) = (Instant::now(), 0u32, 0u32);
 
     let result = (|| -> Result<(), String> {
@@ -309,6 +324,7 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
                         }
                         loaded_profile = c.profile.clone();
                         (mode_bits, modes) = (b, m);
+                        players.clear(); // ac/kapa makrosu, tusu degisince durdurulamaz kalmasin
                         (base, precision) = (s, c.precision);
                         speed = Scaler::new(if aim { s * precision } else { s });
                         if (c.profile.clone(), c.dpi) != dpi_target {
@@ -386,7 +402,15 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
                 // tekerlege kisayol atanmissa her tik icin bir kez basilir, yoksa normal kaydirma
                 let b = if rep.wheel > 0 { crate::config::WHEEL_UP } else { crate::config::WHEEL_DOWN };
                 match keys.get(&b) {
-                    Some(k) => (0..rep.wheel.unsigned_abs()).for_each(|_| input::tap(k)),
+                    Some(Action::Keys(k)) => (0..rep.wheel.unsigned_abs()).for_each(|_| input::tap(k)),
+                    // tekerlegin birakilisi yok: makro her zaman bir kez oynar
+                    Some(Action::Macro(plan, _)) => {
+                        if !players.get(&b).is_some_and(Player::running) {
+                            let p = Player::start(plan.clone(), Repeat::Once);
+                            p.button_up();
+                            players.insert(b, p);
+                        }
+                    }
                     None => input::wheel(rep.wheel),
                 }
             }
@@ -398,6 +422,14 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
                     continue;
                 }
                 let down = rep.buttons & bit != 0;
+                // acik ac/kapa makrosu: tus hangi modda ne yaparsa yapsin bu basis onu durdurur
+                if down && players.get(&n).is_some_and(|p| p.repeat == Repeat::Toggle && p.running()) {
+                    players[&n].button_up();
+                    continue;
+                }
+                if let Some(p) = players.get(&n).filter(|p| !down && p.repeat != Repeat::Toggle) {
+                    p.button_up();
+                }
                 // hiz (DPI) tusu: fare hizi kendi icinde degistirir. Birakilinca kademeyi fareden okuruz;
                 // okunamazsa basislari sayariz.
                 // held: baska modda kisayolla basildiysa birakma asagida yapilsin (yoksa tus basili kalir)
@@ -422,9 +454,13 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
                     continue;
                 }
                 if down {
-                    if let Some(k) = keys.get(&n) {
+                    if let Some(Action::Keys(k)) = keys.get(&n) {
                         input::press(k);
                         held.insert(n, k.clone());
+                    } else if let Some(Action::Macro(plan, repeat)) = keys.get(&n) {
+                        if !players.get(&n).is_some_and(Player::running) {
+                            players.insert(n, Player::start(plan.clone(), *repeat));
+                        }
                     } else if input::mouse_button(n).is_some() {
                         input::button(n, true);
                         held_mouse.push(n);
@@ -445,6 +481,7 @@ fn session(config: &PathBuf, stop: &AtomicBool, status: &impl Fn(Status), shared
     })();
 
     // basili kalan bir sey olmasin
+    players.clear();
     held_mouse.iter().for_each(|&n| input::button(n, false));
     held.values().for_each(|k| input::release(k));
     result

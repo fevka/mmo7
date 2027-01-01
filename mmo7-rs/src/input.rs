@@ -17,6 +17,9 @@ fn sent(want: u32, got: u32) {
     }
 }
 
+/// Makroda fare eylemleri tus gibi tasinir: bu sayi + macros::MOUSE sirasi (gercek tarama kodlariyla cakismaz)
+pub const MOUSE_SCAN: u16 = 0xF000;
+
 pub fn mouse(dx: i32, dy: i32, data: i32, flags: u32) {
     send(INPUT {
         r#type: INPUT_MOUSE,
@@ -65,6 +68,18 @@ fn numpad_vk(scan: u16) -> Option<VIRTUAL_KEY> {
 
 /// Fiziksel tarama koduyla tus (oyunlar bunu okur); 0xE0xx genisletilmis tus.
 fn key_input(scan: u16, up: bool) -> INPUT {
+    if scan & 0xFF00 == MOUSE_SCAN {
+        // makrodaki fare eylemi: 1-5 tus, 6-7 tekerlek (birakilisi yok: bos olay)
+        let (flags, data) = match (scan & 0xFF, up) {
+            (6, false) => (MOUSEEVENTF_WHEEL, 120),
+            (7, false) => (MOUSEEVENTF_WHEEL, -120),
+            (n, _) => mouse_button(n as u32).map_or((0, 0), |(d, u, data)| (if up { u } else { d }, data)),
+        };
+        return INPUT {
+            r#type: INPUT_MOUSE,
+            Anonymous: INPUT_0 { mi: MOUSEINPUT { dx: 0, dy: 0, mouseData: data as u32, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
+        };
+    }
     let vk = numpad_vk(scan);
     let mut flags = if vk.is_some() { 0 } else { KEYEVENTF_SCANCODE };
     if up {
@@ -93,6 +108,15 @@ mod tests {
         assert_eq!(ki(0xE04F).wVk, 0); // gercek End tusu: tarama kodu + genisletilmis
         assert_ne!(ki(0xE04F).dwFlags & KEYEVENTF_EXTENDEDKEY, 0);
         assert_eq!(ki(0x24).wVk, 0); // J: degismedi
+    }
+
+    #[test]
+    fn macro_mouse_events() {
+        let mi = |n, up| unsafe { key_input(MOUSE_SCAN + n, up).Anonymous.mi };
+        assert_eq!((mi(1, false).dwFlags, mi(1, true).dwFlags), (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP));
+        assert_eq!((mi(5, false).dwFlags, mi(5, false).mouseData), (MOUSEEVENTF_XDOWN, 2));
+        assert_eq!((mi(7, false).dwFlags, mi(7, false).mouseData as i32), (MOUSEEVENTF_WHEEL, -120));
+        assert_eq!(mi(7, true).dwFlags, 0);
     }
 
     #[test]
@@ -141,6 +165,15 @@ fn count_up(d: &mut std::collections::BTreeMap<u16, u32>, scans: &[u16]) -> Vec<
             true
         }
     }).collect()
+}
+
+/// Yaziyi klavye duzeninden bagimsiz yollar
+pub fn text(s: &str) {
+    let key = |c: u16, up: u32| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: 0, wScan: c, dwFlags: KEYEVENTF_UNICODE | up, time: 0, dwExtraInfo: 0 } },
+    };
+    send_keys(s.encode_utf16().flat_map(|c| [key(c, 0), key(c, KEYEVENTF_KEYUP)]));
 }
 
 pub fn press(scans: &[u16]) {
