@@ -14,6 +14,8 @@ Gestor de teclas, instalación del controlador y addon de WoW para el ratón **M
 
 - **Usa el controlador WinUSB propio de Windows.** El programa lo instala para el ratón (una petición de administrador) y puede quitarlo de nuevo, con lo que el ratón vuelve a ser un ratón normal.
 - **Todos los botones se pueden asignar**, por separado en cada uno de los 3 modos: atajos de teclado, F13–F24, rueda arriba/abajo y el botón lateral derecho.
+- **Macros:** teclas con duración, clics, esperas en segundos y texto. Grábalas desde el teclado o créalas paso a paso; un número fijo de veces, repetir mientras se mantiene o pulsar para iniciar y parar.
+- **Puntería precisa (sniper):** mantén pulsado el botón 13 para ralentizar el puntero, con un valor propio en cada perfil.
 - **Perfiles:** se cambian desde el icono de la bandeja, desde la ventana de ajustes, con un atajo o con el botón lateral derecho (una pequeña ventana de selección o recorriendo los favoritos).
 - **Perfil automático:** el perfil (y, si se quiere, el modo) cambia solo cuando un programa concreto pasa a primer plano.
 - **Perfiles listos** para juegos y programas populares, como World of Warcraft, Final Fantasy XIV, Guild Wars 2, Diablo IV y Path of Exile 2.

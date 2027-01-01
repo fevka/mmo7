@@ -14,6 +14,8 @@ Tastenbelegung, Treibereinrichtung und WoW-Addon für die Maus **Mad Catz M.M.O.
 
 - **Nutzt den Windows-eigenen WinUSB-Treiber.** Das Programm installiert ihn für die Maus (eine Administratorabfrage) und kann ihn wieder entfernen; dann ist die Maus wieder eine normale Maus.
 - **Jede Taste ist belegbar**, in jedem der 3 Modi getrennt: Tastenkürzel, F13–F24, Mausrad hoch/runter und die rechte Seitentaste.
+- **Makros:** Tasten mit Haltedauer, Mausklicks, Pausen in Sekunden und Text. Von der Tastatur aufnehmen oder Schritt für Schritt bauen; feste Anzahl, Wiederholen beim Halten oder Start/Stopp per Druck.
+- **Präzisionszielen (Sniper):** Taste 13 halten verlangsamt den Zeiger; den Wert wählst du pro Profil.
 - **Profile:** Wechsel über das Taskleistensymbol, das Einstellungsfenster, ein Tastenkürzel oder die rechte Seitentaste (kleines Auswahlfenster oder Durchschalten der Favoriten).
 - **Automatisches Profil:** Kommt ein bestimmtes Programm in den Vordergrund, wechselt das Profil (auf Wunsch auch der Modus) von selbst.
 - **Fertige Profile** für beliebte Spiele und Programme, darunter World of Warcraft, Final Fantasy XIV, Guild Wars 2, Diablo IV und Path of Exile 2.

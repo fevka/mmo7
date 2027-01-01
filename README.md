@@ -14,6 +14,8 @@ Key manager, driver setup and WoW addon for the **Mad Catz M.M.O.7** mouse. No o
 
 - **Uses Windows' own WinUSB driver.** The program installs it for the mouse (one admin prompt) and can remove it again, so the mouse goes back to being a normal mouse.
 - **Every button can be remapped**, separately in each of the 3 modes: keyboard shortcuts, F13–F24, wheel up/down, and the right side button.
+- **Macros:** keys with hold times, mouse clicks, waits in seconds and text. Record from the keyboard or build step by step; play a set number of times, repeat while held, or press to start and stop.
+- **Precision aim (sniper):** hold button 13 to slow the pointer, at a rate you choose per profile.
 - **Profiles:** switch from the tray icon, from the settings window, with a hotkey, or with the right side button (a small picker window or cycling through favorites).
 - **Auto profile:** the profile (and optionally the mode) changes by itself when a given program comes to the front.
 - **Ready-made profiles** for popular games and programs, including World of Warcraft, Final Fantasy XIV, Guild Wars 2, Diablo IV and Path of Exile 2.

@@ -14,6 +14,8 @@
 
 - **Windows'un kendi WinUSB sürücüsünü kullanır.** Program bunu fareye kendisi kurar (bir kez yönetici izni) ve geri kaldırabilir; fare yeniden normal fare olur.
 - **Her tuş atanabilir**, 3 modun her birinde ayrı ayrı: klavye kısayolları, F13–F24, tekerlek yukarı/aşağı ve sağ yan tuş.
+- **Makrolar:** süreli tuş basışları, fare tıklamaları, saniyeyle beklemeler ve yazı. Klavyeden kaydet ya da adım adım oluştur; belirli sayıda çalıştır, basılı tutarken tekrarla ya da bas başlat / bas durdur.
+- **Hassas nişan (sniper):** 13 numaralı tuşu basılı tutunca imleç yavaşlar; oranı her profil için ayrı seçersin.
 - **Profiller:** tepsi simgesinden, ayar penceresinden, kısayol tuşuyla ya da sağ yan tuşla (küçük seçme penceresi ya da favoriler arasında gezme) değiştirilir.
 - **Otomatik profil:** belirli bir program öne gelince profil (istenirse mod da) kendiliğinden değişir.
 - **Hazır profiller:** World of Warcraft, Final Fantasy XIV, Guild Wars 2, Diablo IV, Path of Exile 2 gibi popüler oyun ve programlar için.
